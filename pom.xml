@@ -31,7 +31,7 @@
 
     <groupId>org.apache.opennlp</groupId>
     <artifactId>opennlp-sandbox</artifactId>
-    <version>3.0.0-SNAPSHOT</version>
+    <version>3.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>Apache OpenNLP Sandbox</name>
@@ -119,7 +119,7 @@
         <maven.compiler.target>${java.version}</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-        <opennlp.version>3.0.0-M6</opennlp.version>
+        <opennlp.version>3.0.1</opennlp.version>
         <opennlp.models.version>1.3.0</opennlp.models.version>
         <opennlp.forkCount>1.0C</opennlp.forkCount>
 
@@ -130,7 +130,7 @@
         <commons-collections4.version>4.6.0</commons-collections4.version>
         <commons-compress.version>1.28.0</commons-compress.version>
         <commons-io.version>2.22.0</commons-io.version>
-        <commons-lang3.version>3.21.0</commons-lang3.version>
+        <commons-lang3.version>3.22.0</commons-lang3.version>
         <commons-text.version>1.15.0</commons-text.version>
         <commons-logging.version>1.3.6</commons-logging.version>
         <commons-math3.version>3.6.1</commons-math3.version>
@@ -138,23 +138,23 @@
         <slf4j.version>2.0.20</slf4j.version>
         <log4j2.version>2.26.1</log4j2.version>
 
-        <uimaj.version>3.6.1</uimaj.version>
+        <uimaj.version>3.7.0</uimaj.version>
 
-        <jackson.version>2.22.4</jackson.version>
-        <jackson.annotations.version>2.21</jackson.annotations.version>
+        <jackson.version>2.23.1</jackson.version>
+        <jackson.annotations.version>2.23</jackson.annotations.version>
         <jersey-client.version>2.41</jersey-client.version>
         <jersey-server.version>2.47</jersey-server.version>
-        <jettison.version>1.5.7</jettison.version>
+        <jettison.version>1.5.8</jettison.version>
 
         <junit.version>6.1.3</junit.version>
 
         <coveralls.maven.plugin>4.3.0</coveralls.maven.plugin>
-        <jacoco.maven.plugin>0.8.15</jacoco.maven.plugin>
-        <maven.failsafe.plugin>3.6.1</maven.failsafe.plugin>
+        <jacoco.maven.plugin>0.8.16</jacoco.maven.plugin>
+        <maven.failsafe.plugin>3.7.0</maven.failsafe.plugin>
         <forbiddenapis.plugin>3.11</forbiddenapis.plugin>
         <mockito.version>3.9.0</mockito.version>
 
-        <license-maven-plugin.version>2.7.1</license-maven-plugin.version>
+        <license-maven-plugin.version>2.10.1</license-maven-plugin.version>
     </properties>
 
     <dependencyManagement>

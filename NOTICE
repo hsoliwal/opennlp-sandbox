@@ -18,9 +18,10 @@ List of third-party dependencies grouped by their license type.
         * Apache Commons Compress (org.apache.commons:commons-compress:1.28.0 - https://commons.apache.org/proper/commons-compress/)
         * Apache Commons Exec (org.apache.commons:commons-exec:1.5.0 - https://commons.apache.org/proper/commons-exec/)
         * Apache Commons IO (commons-io:commons-io:2.22.0 - https://commons.apache.org/proper/commons-io/)
-        * Apache Commons Lang (org.apache.commons:commons-lang3:3.21.0 - https://commons.apache.org/proper/commons-lang/)
+        * Apache Commons Lang (org.apache.commons:commons-lang3:3.22.0 - https://commons.apache.org/proper/commons-lang/)
         * Apache Commons Logging (commons-logging:commons-logging:1.3.6 - https://commons.apache.org/proper/commons-logging/)
         * Apache Commons Math (org.apache.commons:commons-math3:3.6.1 - http://commons.apache.org/proper/commons-math/)
+        * Apache Commons Secure XML (org.apache.commons:commons-secure-xml:1.1.1 - https://commons.apache.org/proper/commons-secure-xml/)
         * Apache Commons Text (org.apache.commons:commons-text:1.15.0 - https://commons.apache.org/proper/commons-text)
         * Apache Derby Database Engine and Embedded JDBC Driver (org.apache.derby:derby:10.17.1.0 - http://db.apache.org/derby/)
         * Apache Derby Shared Code (org.apache.derby:derbyshared:10.17.1.0 - http://db.apache.org/derby/)
@@ -37,7 +38,7 @@ List of third-party dependencies grouped by their license type.
         * Apache Lucene (module: common) (org.apache.lucene:lucene-analysis-common:9.12.3 - https://lucene.apache.org/)
         * Apache Lucene (module: core) (org.apache.lucene:lucene-core:9.12.3 - https://lucene.apache.org/)
         * Apache Lucene (module: expressions) (org.apache.lucene:lucene-expressions:9.12.3 - https://lucene.apache.org/)
-        * Apache Lucene (module: facet) (org.apache.lucene:lucene-facet:10.5.2 - https://lucene.apache.org/)
+        * Apache Lucene (module: facet) (org.apache.lucene:lucene-facet:10.6.1 - https://lucene.apache.org/)
         * Apache Lucene (module: grouping) (org.apache.lucene:lucene-grouping:9.12.3 - https://lucene.apache.org/)
         * Apache Lucene (module: highlighter) (org.apache.lucene:lucene-highlighter:9.12.3 - https://lucene.apache.org/)
         * Apache Lucene (module: join) (org.apache.lucene:lucene-join:9.12.3 - https://lucene.apache.org/)
@@ -47,8 +48,8 @@ List of third-party dependencies grouped by their license type.
         * Apache Lucene (module: nori) (org.apache.lucene:lucene-analysis-nori:9.12.3 - https://lucene.apache.org/)
         * Apache Lucene (module: phonetic) (org.apache.lucene:lucene-analysis-phonetic:9.12.3 - https://lucene.apache.org/)
         * Apache Lucene (module: queries) (org.apache.lucene:lucene-queries:9.12.3 - https://lucene.apache.org/)
-        * Apache Lucene (module: queryparser) (org.apache.lucene:lucene-queryparser:10.5.2 - https://lucene.apache.org/)
-        * Apache Lucene (module: sandbox) (org.apache.lucene:lucene-sandbox:10.5.2 - https://lucene.apache.org/)
+        * Apache Lucene (module: queryparser) (org.apache.lucene:lucene-queryparser:10.6.1 - https://lucene.apache.org/)
+        * Apache Lucene (module: sandbox) (org.apache.lucene:lucene-sandbox:10.6.1 - https://lucene.apache.org/)
         * Apache Lucene (module: spatial3d) (org.apache.lucene:lucene-spatial3d:9.12.3 - https://lucene.apache.org/)
         * Apache Lucene (module: spatial-extras) (org.apache.lucene:lucene-spatial-extras:9.12.3 - https://lucene.apache.org/)
         * Apache Lucene (module: suggest) (org.apache.lucene:lucene-suggest:9.12.3 - https://lucene.apache.org/)
@@ -58,14 +59,16 @@ List of third-party dependencies grouped by their license type.
         * Apache Solr (module: solrj) (org.apache.solr:solr-solrj:9.10.1 - https://solr.apache.org/)
         * Apache Solr (module: solrj-streaming) (org.apache.solr:solr-solrj-streaming:9.10.1 - https://solr.apache.org/)
         * Apache Solr (module: solrj-zookeeper) (org.apache.solr:solr-solrj-zookeeper:9.10.1 - https://solr.apache.org/)
-        * Apache Tika core (org.apache.tika:tika-core:3.3.2 - https://tika.apache.org/)
-        * Apache Tika html parser module (org.apache.tika:tika-parser-html-module:3.3.2 - https://tika.apache.org/tika-parser-html-module/)
-        * Apache UIMA Base: jVinci: Vinci Transport Library (org.apache.uima:jVinci:3.6.1 - https://uima.apache.org)
-        * Apache UIMA Base: uimaj-adapter-vinci: Vinci Adapter (org.apache.uima:uimaj-adapter-vinci:3.6.1 - https://uima.apache.org)
-        * Apache UIMA Base: uimaj-core (org.apache.uima:uimaj-core:3.6.1 - https://uima.apache.org)
-        * Apache UIMA Base: uimaj-cpe: Collection Processing Engine (org.apache.uima:uimaj-cpe:3.6.1 - https://uima.apache.org)
-        * Apache UIMA Base: uimaj-tools: Tools (org.apache.uima:uimaj-tools:3.6.1 - https://uima.apache.org)
-        * Apache UIMA Eclipse: uimaj-ep-cas-editor (org.apache.uima:uimaj-ep-cas-editor:3.6.1 - https://uima.apache.org)
+        * Apache Tika core (org.apache.tika:tika-core:4.3.0 - https://tika.apache.org/)
+        * Apache Tika data URI commons (org.apache.tika:tika-parser-datauri-commons:4.3.0 - https://tika.apache.org/tika-parser-datauri-commons/)
+        * Apache Tika html parser module (org.apache.tika:tika-parser-html-module:4.3.0 - https://tika.apache.org/tika-parser-html-module/)
+        * Apache Tika readability (org.apache.tika:tika-readability:4.3.0 - https://tika.apache.org/tika-readability/)
+        * Apache UIMA Base: jVinci: Vinci Transport Library (org.apache.uima:jVinci:3.7.0 - https://uima.apache.org)
+        * Apache UIMA Base: uimaj-adapter-vinci: Vinci Adapter (org.apache.uima:uimaj-adapter-vinci:3.7.0 - https://uima.apache.org)
+        * Apache UIMA Base: uimaj-core (org.apache.uima:uimaj-core:3.7.0 - https://uima.apache.org)
+        * Apache UIMA Base: uimaj-cpe: Collection Processing Engine (org.apache.uima:uimaj-cpe:3.7.0 - https://uima.apache.org)
+        * Apache UIMA Base: uimaj-tools: Tools (org.apache.uima:uimaj-tools:3.7.0 - https://uima.apache.org)
+        * Apache UIMA Eclipse: uimaj-ep-cas-editor (org.apache.uima:uimaj-ep-cas-editor:3.7.0 - https://uima.apache.org)
         * Apache XML Graphics Commons (org.apache.xmlgraphics:xmlgraphics-commons:2.11 - http://xmlgraphics.apache.org/commons/)
         * Apache ZooKeeper - Jute (org.apache.zookeeper:zookeeper-jute:3.9.4 - http://zookeeper.apache.org/zookeeper-jute)
         * Apache ZooKeeper - Server (org.apache.zookeeper:zookeeper:3.9.4 - http://zookeeper.apache.org/zookeeper)
@@ -89,7 +92,7 @@ List of third-party dependencies grouped by their license type.
         * docx4j-openxml-objects-sml (org.docx4j:docx4j-openxml-objects-sml:11.5.14 - http://www.docx4java.org/docx4j-openxml-objects-sml/)
         * error-prone annotations (com.google.errorprone:error_prone_annotations:2.24.1 - https://errorprone.info/error_prone_annotations)
         * error-prone annotations (com.google.errorprone:error_prone_annotations:2.3.3 - http://nexus.sonatype.org/oss-repository-hosting.html/error_prone_parent/error_prone_annotations)
-        * error-prone annotations (com.google.errorprone:error_prone_annotations:2.50.0 - https://errorprone.info/error_prone_annotations)
+        * error-prone annotations (com.google.errorprone:error_prone_annotations:2.51.0 - https://errorprone.info/error_prone_annotations)
         * fastutil (it.unimi.dsi:fastutil:6.5.7 - http://fasutil.di.unimi.it/)
         * FindBugs-jsr305 (com.google.code.findbugs:jsr305:3.0.2 - http://findbugs.sourceforge.net/)
         * FreeMarker (org.freemarker:freemarker:2.3.23 - http://freemarker.org/)
@@ -97,45 +100,46 @@ List of third-party dependencies grouped by their license type.
         * Google Collections Library (com.google.collections:google-collections:0.9 - http://code.google.com/p/google-collections/)
         * Google S2 geometry library (io.sgr:s2-geometry-library-java:1.0.0 - https://github.com/sgr-io/s2-geometry-library-java)
         * Graphite Integration for Metrics (io.dropwizard.metrics:metrics-graphite:4.2.26 - https://metrics.dropwizard.io/metrics-graphite)
-        * Gson (com.google.code.gson:gson:2.14.0 - https://github.com/google/gson)
+        * Gson (com.google.code.gson:gson:2.15.0 - https://github.com/google/gson)
         * Gson (com.google.code.gson:gson:2.8.0 - https://github.com/google/gson/gson)
         * Guava: Google Core Libraries for Java (com.google.guava:guava:33.1.0-jre - https://github.com/google/guava)
-        * Guava: Google Core Libraries for Java (com.google.guava:guava:33.6.0-android - https://github.com/google/guava)
+        * Guava: Google Core Libraries for Java (com.google.guava:guava:33.7.2-android - https://github.com/google/guava)
         * guava (org.nd4j:guava:1.0.0-M2.1 - http://deeplearning4j.konduit.ai/nd4j/nd4j-shade/guava/)
         * Guava InternalFutureFailureAccess and InternalFutures (com.google.guava:failureaccess:1.0.2 - https://github.com/google/guava/failureaccess)
         * Guava InternalFutureFailureAccess and InternalFutures (com.google.guava:failureaccess:1.0.3 - https://github.com/google/guava/failureaccess)
         * Guava ListenableFuture only (com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava - https://github.com/google/guava/listenablefuture)
         * High Performance Primitive Collections (com.carrotsearch:hppc:0.10.0 - https://github.com/carrotsearch/hppc)
         * HPPC Collections (com.carrotsearch:hppc:0.8.1 - http://labs.carrotsearch.com/hppc.html/hppc)
-        * io.grpc:grpc-api (io.grpc:grpc-api:1.85.0 - https://github.com/grpc/grpc-java)
-        * io.grpc:grpc-context (io.grpc:grpc-context:1.85.0 - https://github.com/grpc/grpc-java)
-        * io.grpc:grpc-core (io.grpc:grpc-core:1.85.0 - https://github.com/grpc/grpc-java)
-        * io.grpc:grpc-netty-shaded (io.grpc:grpc-netty-shaded:1.85.0 - https://github.com/grpc/grpc-java)
-        * io.grpc:grpc-protobuf (io.grpc:grpc-protobuf:1.85.0 - https://github.com/grpc/grpc-java)
-        * io.grpc:grpc-protobuf-lite (io.grpc:grpc-protobuf-lite:1.85.0 - https://github.com/grpc/grpc-java)
-        * io.grpc:grpc-services (io.grpc:grpc-services:1.85.0 - https://github.com/grpc/grpc-java)
-        * io.grpc:grpc-stub (io.grpc:grpc-stub:1.85.0 - https://github.com/grpc/grpc-java)
-        * io.grpc:grpc-util (io.grpc:grpc-util:1.85.0 - https://github.com/grpc/grpc-java)
+        * io.grpc:grpc-api (io.grpc:grpc-api:1.86.0 - https://github.com/grpc/grpc-java)
+        * io.grpc:grpc-context (io.grpc:grpc-context:1.86.0 - https://github.com/grpc/grpc-java)
+        * io.grpc:grpc-core (io.grpc:grpc-core:1.86.0 - https://github.com/grpc/grpc-java)
+        * io.grpc:grpc-netty-shaded (io.grpc:grpc-netty-shaded:1.86.0 - https://github.com/grpc/grpc-java)
+        * io.grpc:grpc-protobuf (io.grpc:grpc-protobuf:1.86.0 - https://github.com/grpc/grpc-java)
+        * io.grpc:grpc-protobuf-lite (io.grpc:grpc-protobuf-lite:1.86.0 - https://github.com/grpc/grpc-java)
+        * io.grpc:grpc-services (io.grpc:grpc-services:1.86.0 - https://github.com/grpc/grpc-java)
+        * io.grpc:grpc-stub (io.grpc:grpc-stub:1.86.0 - https://github.com/grpc/grpc-java)
+        * io.grpc:grpc-util (io.grpc:grpc-util:1.86.0 - https://github.com/grpc/grpc-java)
         * J2ObjC Annotations (com.google.j2objc:j2objc-annotations:3.0.0 - https://github.com/google/j2objc/)
         * J2ObjC Annotations (com.google.j2objc:j2objc-annotations:3.1 - https://github.com/google/j2objc/)
         * jackson (org.nd4j:jackson:1.0.0-M2.1 - http://deeplearning4j.konduit.ai/nd4j/nd4j-shade/jackson/)
-        * Jackson-annotations (com.fasterxml.jackson.core:jackson-annotations:2.21 - https://github.com/FasterXML/jackson)
-        * Jackson-core (com.fasterxml.jackson.core:jackson-core:2.22.4 - https://github.com/FasterXML/jackson-core)
-        * jackson-databind (com.fasterxml.jackson.core:jackson-databind:2.22.4 - https://github.com/FasterXML/jackson)
-        * Jackson dataformat: CBOR (com.fasterxml.jackson.dataformat:jackson-dataformat-cbor:2.22.4 - https://github.com/FasterXML/jackson-dataformats-binary)
-        * Jackson dataformat: Smile (com.fasterxml.jackson.dataformat:jackson-dataformat-smile:2.22.4 - https://github.com/FasterXML/jackson-dataformats-binary)
-        * Jackson module: Jakarta XML Bind Annotations (jakarta.xml.bind) (com.fasterxml.jackson.module:jackson-module-jakarta-xmlbind-annotations:2.22.4 - https://github.com/FasterXML/jackson-modules-base)
-        * Jackson module: Old JAXB Annotations (javax.xml.bind) (com.fasterxml.jackson.module:jackson-module-jaxb-annotations:2.22.4 - https://github.com/FasterXML/jackson-modules-base)
+        * Jackson-annotations (com.fasterxml.jackson.core:jackson-annotations:2.23 - https://github.com/FasterXML/jackson)
+        * Jackson-core (com.fasterxml.jackson.core:jackson-core:2.23.1 - https://github.com/FasterXML/jackson-core)
+        * jackson-databind (com.fasterxml.jackson.core:jackson-databind:2.23.1 - https://github.com/FasterXML/jackson)
+        * Jackson dataformat: CBOR (com.fasterxml.jackson.dataformat:jackson-dataformat-cbor:2.23.1 - https://github.com/FasterXML/jackson-dataformats-binary)
+        * Jackson dataformat: Smile (com.fasterxml.jackson.dataformat:jackson-dataformat-smile:2.23.1 - https://github.com/FasterXML/jackson-dataformats-binary)
+        * Jackson module: Jakarta XML Bind Annotations (jakarta.xml.bind) (com.fasterxml.jackson.module:jackson-module-jakarta-xmlbind-annotations:2.23.1 - https://github.com/FasterXML/jackson-modules-base)
+        * Jackson module: Old JAXB Annotations (javax.xml.bind) (com.fasterxml.jackson.module:jackson-module-jaxb-annotations:2.23.1 - https://github.com/FasterXML/jackson-modules-base)
         * Jakarta Bean Validation API (jakarta.validation:jakarta.validation-api:2.0.2 - https://beanvalidation.org)
         * Jakarta Bean Validation API (jakarta.validation:jakarta.validation-api:3.0.2 - https://beanvalidation.org)
         * Jakarta Dependency Injection (jakarta.inject:jakarta.inject-api:2.0.1 - https://github.com/eclipse-ee4j/injection-api)
         * Jakarta Validation API (jakarta.validation:jakarta.validation-api:3.1.1 - https://beanvalidation.org)
         * jaxb-svg11 (org.plutext:jaxb-svg11:11.4.0 - https://github.com/plutext/JAXB-classes-for-SVG)
         * JCL 1.2 implemented over SLF4J (org.slf4j:jcl-over-slf4j:2.0.18 - http://www.slf4j.org)
-        * Jettison (org.codehaus.jettison:jettison:1.5.7 - https://github.com/jettison-json/jettison)
+        * Jettison (org.codehaus.jettison:jettison:1.5.8 - https://github.com/jettison-json/jettison)
         * Joda time (joda-time:joda-time:2.2 - http://joda-time.sourceforge.net)
         * json-path (com.jayway.jsonpath:json-path:2.9.0 - https://github.com/jayway/JsonPath)
         * JSpecify annotations (org.jspecify:jspecify:1.0.0 - http://jspecify.org/)
+        * JSpecify annotations (org.jspecify:jspecify:1.0.1 - https://jspecify.dev/)
         * JVM Integration for Metrics (io.dropwizard.metrics:metrics-jvm:4.2.26 - https://metrics.dropwizard.io/metrics-jvm)
         * Log4j Implemented Over SLF4J (org.slf4j:log4j-over-slf4j:2.0.20 - http://www.slf4j.org)
         * Lucene Core (org.apache.lucene:lucene-core:2.9.3 - http://lucene.apache.org/java/lucene-core)
@@ -167,8 +171,6 @@ List of third-party dependencies grouped by their license type.
         * OpenTracing API (io.opentracing:opentracing-api:0.33.0 - https://github.com/opentracing/opentracing-java/opentracing-api)
         * OpenTracing-noop (io.opentracing:opentracing-noop:0.33.0 - https://github.com/opentracing/opentracing-java/opentracing-noop)
         * OpenTracing-util (io.opentracing:opentracing-util:0.33.0 - https://github.com/opentracing/opentracing-java/opentracing-util)
-        * org.osgi.compendium (org.osgi:org.osgi.compendium:4.2.0 - no url defined)
-        * org.osgi.core (org.osgi:org.osgi.core:4.2.0 - no url defined)
         * perfmark:perfmark-api (io.perfmark:perfmark-api:0.27.0 - https://github.com/perfmark/perfmark)
         * Prometheus Metrics Exposition Formats (io.prometheus:prometheus-metrics-exposition-formats:1.1.0 - http://github.com/prometheus/client_java/prometheus-metrics-exposition-formats)
         * Prometheus Metrics Model (io.prometheus:prometheus-metrics-model:1.1.0 - http://github.com/prometheus/client_java/prometheus-metrics-model)
@@ -250,6 +252,17 @@ List of third-party dependencies grouped by their license type.
         * Java Native Access (net.java.dev.jna:jna:4.3.0 - https://github.com/java-native-access/jna)
         * Java Native Access Platform (net.java.dev.jna:jna-platform:4.3.0 - https://github.com/java-native-access/jna)
 
+    Apache License version 2.0
+
+        * org.osgi.compendium (org.osgi:org.osgi.compendium:4.2.0 - no url defined)
+        * org.osgi.core (org.osgi:org.osgi.core:4.2.0 - no url defined)
+
+    BSD-2-Clause
+
+        * commonmark-java core (org.commonmark:commonmark:0.33.0 - https://github.com/commonmark/commonmark-java/commonmark)
+        * commonmark-java extension for strikethrough (org.commonmark:commonmark-ext-gfm-strikethrough:0.33.0 - https://github.com/commonmark/commonmark-java/commonmark-ext-gfm-strikethrough)
+        * commonmark-java extension for tables (org.commonmark:commonmark-ext-gfm-tables:0.33.0 - https://github.com/commonmark/commonmark-java/commonmark-ext-gfm-tables)
+
     BSD 3-Clause License
 
         * ANTLR 4 Runtime (org.antlr:antlr4-runtime:4.11.1 - https://www.antlr.org/antlr4-runtime/)
@@ -279,13 +292,13 @@ List of third-party dependencies grouped by their license type.
 
         * JavaBeans Activation Framework (com.sun.activation:javax.activation:1.2.0 - http://java.net/all/javax.activation/)
 
-    Common Development and Distribution License (CDDL) v1.1
-
-        * servlet-api (javax.servlet:servlet-api:2.5 - no url defined)
-
     Common Development and Distribution License (CDDL) v1.1, The GNU General Public License (GPL), Version 2, With Classpath Exception
 
         * Java Architecture for XML Binding (javax.xml.bind:jaxb-api:2.2.12 - http://jaxb.java.net/)
+
+    COMMON DEVELOPMENT AND DISTRIBUTION LICENSE (CDDL) Version 1.1
+
+        * servlet-api (javax.servlet:servlet-api:2.5 - no url defined)
 
     Creative Commons Attribution 4.0 International Public License
 
@@ -305,6 +318,7 @@ List of third-party dependencies grouped by their license type.
         * Jakarta Activation API jar (jakarta.activation:jakarta.activation-api:1.2.2 - https://github.com/eclipse-ee4j/jaf/jakarta.activation-api)
         * Jakarta XML Binding API (jakarta.xml.bind:jakarta.xml.bind-api:2.3.3 - https://github.com/eclipse-ee4j/jaxb-api/jakarta.xml.bind-api)
         * Jakarta XML Binding API (jakarta.xml.bind:jakarta.xml.bind-api:4.0.5 - https://github.com/jakartaee/jaxb-api/jakarta.xml.bind-api)
+        * Jakarta XML Binding API (jakarta.xml.bind:jakarta.xml.bind-api:4.0.6 - https://github.com/jakartaee/jaxb-api/jakarta.xml.bind-api)
 
     Eclipse Distribution License, Version 1.0, Eclipse Public License, Version 2.0, The GNU General Public License (GPL), Version 2, With Classpath Exception
 
@@ -379,10 +393,10 @@ List of third-party dependencies grouped by their license type.
 
     MIT License
 
-        * Animal Sniffer Annotations (org.codehaus.mojo:animal-sniffer-annotations:1.27 - https://www.mojohaus.org/animal-sniffer/animal-sniffer-annotations)
+        * Animal Sniffer Annotations (org.codehaus.mojo:animal-sniffer-annotations:1.28 - https://www.mojohaus.org/animal-sniffer/animal-sniffer-annotations)
         * args4j (args4j:args4j:2.37 - http://args4j.kohsuke.org/args4j/)
         * Checker Qual (org.checkerframework:checker-qual:3.54.0 - https://checkerframework.org/)
-        * jsoup Java HTML Parser (org.jsoup:jsoup:1.22.2 - https://jsoup.org/)
+        * jsoup Java HTML Parser (org.jsoup:jsoup:1.24.1 - https://jsoup.org/)
         * mbassador (net.engio:mbassador:1.3.2 - https://github.com/bennidi/mbassador)
         * semver4j (org.semver4j:semver4j:5.8.0 - https://github.com/semver4j/semver4j)
         * SLF4J API Module (org.slf4j:slf4j-api:2.0.20 - http://www.slf4j.org)
@@ -394,7 +408,7 @@ List of third-party dependencies grouped by their license type.
 
     Public Domain
 
-        * JSON in Java (org.json:json:20260814 - https://github.com/douglascrockford/JSON-java)
+        * JSON in Java (org.json:json:20261213 - https://github.com/douglascrockford/JSON-java)
 
     The Apache Software License, version 2.0
 

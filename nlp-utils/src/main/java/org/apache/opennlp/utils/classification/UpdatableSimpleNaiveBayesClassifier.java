@@ -32,57 +32,42 @@ public class UpdatableSimpleNaiveBayesClassifier implements NaiveBayesClassifier
   private final Map<String, Integer> classCounts = new LinkedHashMap<>();
   private double noDocs = 0d;
   private final Map<String, Map<String, Integer>> nm = new HashMap<>();
-  private final Map<String, Double> priors = new HashMap<>();
-  private final Map<String, Double> dens = new HashMap<>();
+  private final Map<String, Long> tokenCounts = new HashMap<>();
 
+  /**
+   * Adds one document to the class. An empty document contributes to its prior.
+   * Every class uses the current vocabulary when scoring the next query.
+   *
+   * @param klass the document class
+   * @param words the document tokens, including repeated occurrences
+   */
   public void addExample(String klass, List<String> words) {
     vocabulary.addAll(words);
-
-    Integer integer = classCounts.get(klass);
-    int f = integer != null ? integer : 0;
-    classCounts.put(klass, f + 1);
-
+    classCounts.merge(klass, 1, Integer::sum);
     noDocs++;
 
-    for (String w : words) {
-      Map<String, Integer> wordCountsForClass = nm.get(klass);
-      if (wordCountsForClass == null) {
-        wordCountsForClass = new HashMap<>();
-      }
-      Integer count = wordCountsForClass.get(w);
-      if (count == null) {
-        count = 1;
-      } else {
-        count++;
-      }
-      wordCountsForClass.put(w, count);
+    Map<String, Integer> wordCountsForClass = nm.get(klass);
+    if (wordCountsForClass == null) {
+      wordCountsForClass = new HashMap<>();
       nm.put(klass, wordCountsForClass);
     }
-    for (String c : classCounts.keySet()) {
-      priors.put(klass, calculatePrior(c));
+    for (String w : words) {
+      wordCountsForClass.merge(w, 1, Integer::sum);
     }
-    calculateDen(klass);
-
-
+    tokenCounts.merge(klass, (long) words.size(), Long::sum);
   }
 
-  private void calculateDen(String c) {
-    // den : for the whole dictionary, count the no of times a word appears in documents of class c (+|V|)
-    double den = 0d;
-    for (String w : vocabulary) {
-      Integer integer = nm.get(c).get(w);
-      den += integer != null ? integer : 0;
-    }
-    den += vocabulary.size() + 1; // +|V| is added because of add 1 smoothing, +1 for unknown words
-    dens.put(c, den);
+  private double calculateDen(String c) {
+    // Add one count per vocabulary term and one for unknown words.
+    return tokenCounts.get(c) + (double) vocabulary.size() + 1;
   }
 
   @Override
   public String calculateClass(List<String> words) {
-    double max = -1000000d;
+    double max = Double.NEGATIVE_INFINITY;
     String foundClass = null;
     for (String cl : nm.keySet()) {
-      double prior = priors.get(cl);
+      double prior = calculatePrior(cl);
       double likeliHood = calculateLikelihood(words, cl);
       double clVal = prior + likeliHood;
       if (clVal > max) {
@@ -96,6 +81,7 @@ public class UpdatableSimpleNaiveBayesClassifier implements NaiveBayesClassifier
 
   private Double calculateLikelihood(List<String> words, String c) {
     Map<String, Integer> wordFreqs = nm.get(c);
+    double den = calculateDen(c);
     // for each word
     double result = 0d;
     for (String word : words) {
@@ -104,7 +90,7 @@ public class UpdatableSimpleNaiveBayesClassifier implements NaiveBayesClassifier
       double num = freq + 1d; // +1 is added because of add 1 smoothing
 
       // P(w|c) = num/den
-      double wordProbability = Math.log(num / dens.get(c));
+      double wordProbability = Math.log(num / den);
 
       result += wordProbability;
     }

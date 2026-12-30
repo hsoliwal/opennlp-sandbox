@@ -24,45 +24,30 @@ import java.util.HashSet;
 
 /**
  * A utility class for calculating probabilities of tri/bi/uni-grams.
+ * Counts include overlapping occurrences within each sentence.
+ * A sequence cannot span two sentences.
  */
 public class NGramUtils {
 
   private static <T> Double count(T x0, T x1, T x2, Collection<T[]> sentences) {
-    Double count = 0d;
+    double result = 0d;
     for (T[] sentence : sentences) {
-      int idx0 = contains(sentence, x0);
-      if (idx0 >= 0) {
-        if (idx0 + 2 < sentence.length && x1.equals(sentence[idx0 + 1]) && x2.equals(sentence[idx0 + 2])) {
-          count++;
+      for (int i = 2; i < sentence.length; i++) {
+        if (x0.equals(sentence[i - 2]) && x1.equals(sentence[i - 1]) && x2.equals(sentence[i])) {
+          result++;
         }
       }
     }
-    return count;
-  }
-
-  private static <T> int contains(T[] sentence, T word) {
-    for (int i = 0; i < sentence.length; i++) {
-      if (word.equals(sentence[i])) {
-        return i;
-      }
-    }
-    return -1;
+    return result;
   }
 
   private static <T> Double count(T sequentWord, T precedingWord, Collection<T[]> set) {
-    Double result = 0d;
-    boolean foundPreceding = false;
+    double result = 0d;
     for (T[] sentence : set) {
-      for (T w : sentence) {
-        if (precedingWord.equals(w)) {
-          foundPreceding = true;
-          continue;
-        }
-        if (foundPreceding && sequentWord.equals(w)) {
-          foundPreceding = false;
+      for (int i = 1; i < sentence.length; i++) {
+        if (precedingWord.equals(sentence[i - 1]) && sequentWord.equals(sentence[i])) {
           result++;
-        } else
-          foundPreceding = false;
+        }
       }
     }
     return result;

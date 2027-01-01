@@ -48,6 +48,97 @@ class NGramUtilsTest {
   }
 
   @Test
+  void testBigramSentenceBoundary() {
+    Collection<String[]> set = new LinkedList<>();
+    set.add(new String[] {"a"});
+    set.add(new String[] {});
+    set.add(new String[] {"b"});
+    assertEquals(0d, NGramUtils.calculateBigramMLProbability("b", "a", set));
+  }
+
+  @Test
+  void testOverlappingBigrams() {
+    Collection<Integer[]> set = new LinkedList<>();
+    set.add(new Integer[] {4, 4, 4});
+    assertEquals(2d / 3d, NGramUtils.calculateBigramMLProbability(4, 4, set));
+  }
+
+  @Test
+  void testLaterTrigramStart() {
+    Collection<String[]> set = new LinkedList<>();
+    set.add(new String[] {"a", "b", "x", "a", "b", "c"});
+    assertEquals(0.5d, NGramUtils.calculateTrigramMLProbability("a", "b", "c", set));
+  }
+
+  @Test
+  void testRepeatedTrigram() {
+    Collection<String[]> set = new LinkedList<>();
+    set.add(new String[] {"a", "b", "c", "a", "b", "c"});
+    assertEquals(1d, NGramUtils.calculateTrigramMLProbability("a", "b", "c", set));
+  }
+
+  @Test
+  void testOverlappingTrigrams() {
+    Collection<String[]> set = new LinkedList<>();
+    set.add(new String[] {"a", "a", "a", "a"});
+    assertEquals(2d / 3d, NGramUtils.calculateTrigramMLProbability("a", "a", "a", set));
+  }
+
+  @Test
+  void testRepeatedContextSmoothing() {
+    Collection<String[]> set = new LinkedList<>();
+    set.add(new String[] {"a", "a", "a", "b"});
+    assertEquals(0.75d, NGramUtils.calculateLaplaceSmoothingProbability("a", "a", set, 1d));
+    assertEquals(11d / 16d, NGramUtils.calculateBigramPriorSmoothingProbability("a", "a", set, 1d));
+    double p = NGramUtils.calculateLinearInterpolationProbability("a", "a", "b", set, 0.5d, 0.25d, 0.25d);
+    assertEquals(19d / 48d, p, 1e-15);
+  }
+
+  @Test
+  void testDiscountOnlyObservedSuccessors() {
+    Collection<String[]> set = new LinkedList<>();
+    set.add(new String[] {"a", "b", "c", "d"});
+    assertEquals(0.5d, NGramUtils.calculateMissingBigramProbabilityMass("a", 0.5d, set));
+  }
+
+  @Test
+  void testDiscountEachSuccessorOnce() {
+    Collection<Integer[]> set = new LinkedList<>();
+    set.add(new Integer[] {1, 2, 1, 2, 1, 3});
+    assertEquals(1d / 3d, NGramUtils.calculateMissingBigramProbabilityMass(1, 0.5d, set), 1e-15);
+  }
+
+  @Test
+  void testDiscountKeepsSentenceEndMass() {
+    Collection<String[]> set = new LinkedList<>();
+    set.add(new String[] {"a", "a"});
+    set.add(new String[] {});
+    set.add(new String[] {"b", "c"});
+    assertEquals(0.75d, NGramUtils.calculateMissingBigramProbabilityMass("a", 0.5d, set));
+    assertEquals(1d, NGramUtils.calculateMissingBigramProbabilityMass("c", 1d, set));
+  }
+
+  @Test
+  void testUnrelatedSentenceDoesNotChangeDiscount() {
+    Collection<String[]> set = new LinkedList<>();
+    set.add(new String[] {"a", "a", "a"});
+    double original = NGramUtils.calculateMissingBigramProbabilityMass("a", 0.25d, set);
+    set.add(new String[] {"x", "y"});
+    assertEquals(original, NGramUtils.calculateMissingBigramProbabilityMass("a", 0.25d, set), 1e-15);
+  }
+
+  @Test
+  void testDiscountBoundaries() {
+    Collection<String[]> set = new LinkedList<>();
+    set.add(new String[] {});
+    assertEquals(1d, NGramUtils.calculateMissingBigramProbabilityMass("a", 0.5d, set));
+    set.add(new String[] {"x", "y", "x"});
+    assertTrue(NGramUtils.calculateMissingBigramProbabilityMass("a", 0d, set).isNaN());
+    assertEquals(Double.POSITIVE_INFINITY, NGramUtils.calculateMissingBigramProbabilityMass("a", 0.5d, set));
+    assertEquals(0.5d, NGramUtils.calculateMissingBigramProbabilityMass("x", 0d, set));
+  }
+
+  @Test
   void testTrigram() {
     Collection<String[]> set = new LinkedList<>();
     set.add(new String[] {"<s>", "I", "am", "Sam", "</s>"});

@@ -134,66 +134,99 @@ public class ProbabilisticContextFreeGrammar {
     }
   }
 
+  /**
+   * Returns the best tree rooted at x over the inclusive span [i, j].
+   * Positions refer to the original sentence. A missing binary parse has
+   * probability zero and no rule. A lexical query retains its requested rule.
+   */
   public ParseTree pi(List<String> sentence, int i, int j, String x) {
-    ParseTree parseTree = new ParseTree(0, 0, null);
     if (i == j) {
       Rule rule = new Rule(x, sentence.get(i));
-      double q = q(rule);
-      parseTree = new ParseTree(q, i, rule);
-    } else {
-      double max = 0;
-      for (Rule rule : getNTRules()) {
-        for (int s = i; s < j; s++) {
-          double q = q(rule);
-          ParseTree left = pi(sentence, i, s, rule.getExpansion()[0]);
-          ParseTree right = pi(sentence, s + 1, j, rule.getExpansion()[1]);
-          double cp = q * left.getProbability() * right.getProbability();
-          if (cp > max) {
-            max = cp;
-            parseTree = new ParseTree(max, s, rule, left, right);
-          }
-        }
+      return new ParseTree(q(rule), i, rule);
+    }
+    if (i < j) {
+      ParseTree tree = bestParse(sentence.subList(i, j + 1), x, i);
+      if (tree != null) {
+        return tree;
       }
     }
-    return parseTree;
+    return new ParseTree(0, 0, null);
   }
 
+  /**
+   * Finds a most probable full parse rooted at the start symbol using lexical and binary
+   * productions. Returns null for an empty sentence or when no such parse exists.
+   * A valid tree may report zero probability if the product underflows.
+   */
   public ParseTree cky(List<String> sentence) {
-    ParseTree parseTree = null;
+    return bestParse(sentence, startSymbol, 0);
+  }
 
+  private ParseTree bestParse(List<String> sentence, String rootSymbol, int offset) {
     int n = sentence.size();
-    for (int l = 1; l < n; l++) {
-      for (int i = 0; i < n - l; i++) {
-        int j = i + l;
-        double max = 0;
-        for (String x : getNonTerminalSymbols()) {
-          for (Rule r : getRulesForNonTerminal(x)) {
-            for (int s = i; s < j - 1; s++) {
-              double q = q(r);
-              ParseTree left = pi(sentence, i, s, r.getExpansion()[0]);
-              ParseTree right = pi(sentence, s + 1, j, r.getExpansion()[1]);
-              double cp = q * left.getProbability() * right.getProbability();
-              if (cp > max) {
-                max = cp;
-                parseTree = new ParseTree(max, s, r, left, right);
-              }
+    if (n == 0) {
+      return null;
+    }
+
+    // chart[start][end - start] keeps a separate winner for each nonterminal.
+    List<List<Map<String, Candidate>>> chart = new ArrayList<>(n);
+    for (int i = 0; i < n; i++) {
+      List<Map<String, Candidate>> row = new ArrayList<>(n - i);
+      chart.add(row);
+      Map<String, Candidate> leaves = new HashMap<>();
+      row.add(leaves);
+      String word = sentence.get(i);
+      if (!terminalSymbols.contains(word)) {
+        return null;
+      }
+      for (String symbol : nonTerminalSymbols) {
+        Rule rule = new Rule(symbol, word);
+        double probability = q(rule);
+        if (probability > 0) {
+          leaves.put(symbol, new Candidate(Math.log(probability), new ParseTree(probability, offset + i, rule)));
+        }
+      }
+      if (leaves.isEmpty()) {
+        return null;
+      }
+    }
+
+    Collection<Rule> binary = getNTRules();
+    for (int width = 1; width < n; width++) {
+      for (int i = 0; i < n - width; i++) {
+        int j = i + width;
+        Map<String, Candidate> cell = new HashMap<>();
+        chart.get(i).add(cell);
+        for (Rule rule : binary) {
+          double probability = q(rule);
+          if (!(probability > 0)) {
+            continue;
+          }
+          double logWeight = Math.log(probability);
+          String[] children = rule.getExpansion();
+          for (int split = i; split < j; split++) {
+            Candidate left = chart.get(i).get(split - i).get(children[0]);
+            Candidate right = chart.get(split + 1).get(j - split - 1).get(children[1]);
+            if (left == null || right == null) {
+              continue;
+            }
+
+            double score = logWeight + left.score() + right.score();
+            Candidate best = cell.get(rule.getEntry());
+            if (best == null || score > best.score()) {
+              double product = probability * left.tree().getProbability() * right.tree().getProbability();
+              ParseTree tree = new ParseTree(product, offset + split, rule, left.tree(), right.tree());
+              cell.put(rule.getEntry(), new Candidate(score, tree));
             }
           }
         }
       }
     }
-    return parseTree;
+    Candidate root = chart.get(0).get(n - 1).get(rootSymbol);
+    return root == null ? null : root.tree();
   }
 
-  private Collection<Rule> getRulesForNonTerminal(String x) {
-    LinkedList<Rule> ntRules = new LinkedList<>();
-    for (Rule r : rules.keySet()) {
-      String[] expansion = r.getExpansion();
-      if (expansion.length == 2 && x.equals(r.getEntry()) && nonTerminalSymbols.contains(expansion[0]) && nonTerminalSymbols.contains(expansion[1])) {
-        ntRules.add(r);
-      }
-    }
-    return ntRules;
+  private record Candidate(double score, ParseTree tree) {
   }
 
   private Collection<Rule> getNTRules() {
@@ -288,6 +321,12 @@ public class ProbabilisticContextFreeGrammar {
     return parseGrammar(new HashMap<>(), "S", true, parseTreeStrings);
   }
 
+  /**
+   * Induces a grammar from bracketed trees. Outer whitespace is ignored.
+   * With trim enabled, runs of whitespace separate tokens like a single space.
+   *
+   * @throws IllegalArgumentException if a required reduction cannot make progress
+   */
   public static ProbabilisticContextFreeGrammar parseGrammar(Map<Rule, Double> rulesMap, String startSymbol, boolean trim, String... parseStrings) {
 
     Map<Rule, Double> rules = new HashMap<>();
@@ -303,14 +342,15 @@ public class ProbabilisticContextFreeGrammar {
     for (String parseTreeString : parseStrings) {
 
       if (trim) {
-        parseTreeString = parseTreeString.replace("\n", "").replace("\t", "").replaceAll("\\s+", " ");
+        parseTreeString = parseTreeString.replaceAll("\\s+", " ").replace("( ", "(").replace(" )", ")");
       }
 
-      String toConsume = String.valueOf(parseTreeString);
+      String toConsume = parseTreeString.trim();
 
       Matcher m = TERMINAL_PATTERN.matcher(parseTreeString);
       while (m.find()) {
         String nt = m.group(1);
+        nonTerminals.add(nt);
         String t = m.group(2);
         Rule key = new Rule(nt, t);
         if (!rules.containsKey(key)) {
@@ -321,6 +361,7 @@ public class ProbabilisticContextFreeGrammar {
       }
 
       while (toConsume.contains(" ") && !toConsume.trim().equals("( " + startSymbol + " )")) {
+        int previousLength = toConsume.length();
         Matcher m2 = NON_TERMINAL_PATTERN.matcher(toConsume);
         while (m2.find()) {
           String nt = m2.group(1);
@@ -346,24 +387,31 @@ public class ProbabilisticContextFreeGrammar {
           }
           toConsume = toConsume.replace(m2.group(), nt);
         }
+        if (toConsume.length() >= previousLength) {
+          throw new IllegalArgumentException("Unable to reduce bracketed parse tree");
+        }
       }
     }
 
-    for (Map.Entry<Rule, Double> entry : rules.entrySet()) {
-      normalize(entry.getKey(), nonTerminals, terminals, rulesMap);
+    // A generated link must never become an alias for a source or caller-owned symbol.
+    Collection<String> reserved = new HashSet<>(nonTerminals);
+    reserved.addAll(terminals);
+    reserved.add(startSymbol);
+    for (Rule existing : rulesMap.keySet()) {
+      reserved.add(existing.getEntry());
+      reserved.addAll(Arrays.asList(existing.getExpansion()));
+    }
+    int next = nonTerminals.size();
+    for (Rule rule : rules.keySet()) {
+      next = normalize(rule, nonTerminals, terminals, rulesMap, reserved, next);
     }
 
     return new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rulesMap, startSymbol, true);
   }
 
-  /**
-   * Normalize (check and eventually adjust) rules to make them respect CNF
-   * @param rule
-   * @param nonTerminals
-   * @param terminals
-   * @param rulesMap
-   */
-  private static void normalize(Rule rule, Collection<String> nonTerminals, Collection<String> terminals, Map<Rule, Double> rulesMap) {
+  /** Emit lexical or binary rules and return the next candidate suffix for generated symbols. */
+  private static int normalize(Rule rule, Collection<String> nonTerminals, Collection<String> terminals,
+                               Map<Rule, Double> rulesMap, Collection<String> reserved, int next) {
     String[] expansion = rule.getExpansion();
     String firstExpansion = expansion[0];
     if (expansion.length == 1) {
@@ -378,19 +426,26 @@ public class ProbabilisticContextFreeGrammar {
       } else {
         addRule(rule, rulesMap);
       }
-    } else if (expansion.length > 2){
-      // nt1 -> nt2,nt3,...,ntn should be collapsed to a hierarchy of ntX -> ntY,ntZ rules
-      int seed = nonTerminals.size();
-      String generatedNT = "GEN~" + seed;
-      nonTerminals.add(generatedNT);
-      Rule newRule = new Rule(rule.getEntry(), firstExpansion, generatedNT);
-      rulesMap.put(newRule, 1d);
-      Rule chainedRule = new Rule(generatedNT, Arrays.copyOfRange(expansion, 1, expansion.length));
-      rulesMap.put(chainedRule, 1d);
-      normalize(chainedRule, nonTerminals, terminals, rulesMap);
+    } else if (expansion.length > 2) {
+      // Build a right-branching chain without publishing intermediate, non-binary suffixes.
+      String head = rule.getEntry();
+      for (int i = 0; i < expansion.length - 2; i++) {
+        String link;
+        do {
+          link = "GEN~" + next++;
+        } while (!reserved.add(link));
+        nonTerminals.add(link);
+        rulesMap.put(new Rule(head, expansion[i], link), 1d);
+        head = link;
+      }
+      // Preserve the original final pair's weight adjustment.
+      Rule pair = new Rule(head, expansion[expansion.length - 2], expansion[expansion.length - 1]);
+      rulesMap.put(pair, 1d);
+      addRule(pair, rulesMap);
     } else {
       addRule(rule, rulesMap);
     }
+    return next;
   }
 
   private static void addRule(Rule rule, Map<Rule, Double> rulesMap) {

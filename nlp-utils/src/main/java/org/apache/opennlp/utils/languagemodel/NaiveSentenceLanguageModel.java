@@ -18,18 +18,29 @@
  */
 package org.apache.opennlp.utils.languagemodel;
 
+import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
 
 /**
  * Simple sentence language model which just counts the occurrences of
  * a sentence over the number of sentences in the vocabulary.
+ * Sentences match when they contain equal tokens in the same order.
+ * Each occurrence counts, and an empty vocabulary yields zero.
  */
 public class NaiveSentenceLanguageModel<T> implements LanguageModel<T[]> {
 
   @Override
   public double calculateProbability(Collection<T[]> vocabulary, T[] sentence) {
-    return vocabulary.isEmpty() ? 0 : (double) Collections.frequency(vocabulary, sentence) / vocabulary.size();
+    if (vocabulary.isEmpty()) {
+      return 0d;
+    }
+    int matches = 0;
+    for (T[] candidate : vocabulary) {
+      if (Arrays.equals(sentence, candidate)) {
+        matches++;
+      }
+    }
+    return (double) matches / vocabulary.size();
   }
 
 }

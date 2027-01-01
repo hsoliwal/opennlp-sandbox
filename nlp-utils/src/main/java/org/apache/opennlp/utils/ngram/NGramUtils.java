@@ -18,51 +18,35 @@
  */
 package org.apache.opennlp.utils.ngram;
 
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 
 /**
  * A utility class for calculating probabilities of tri/bi/uni-grams.
+ * Counts include overlapping occurrences within each sentence.
+ * A sequence cannot span two sentences.
  */
 public class NGramUtils {
 
   private static <T> Double count(T x0, T x1, T x2, Collection<T[]> sentences) {
-    Double count = 0d;
+    double result = 0d;
     for (T[] sentence : sentences) {
-      int idx0 = contains(sentence, x0);
-      if (idx0 >= 0) {
-        if (idx0 + 2 < sentence.length && x1.equals(sentence[idx0 + 1]) && x2.equals(sentence[idx0 + 2])) {
-          count++;
+      for (int i = 2; i < sentence.length; i++) {
+        if (x0.equals(sentence[i - 2]) && x1.equals(sentence[i - 1]) && x2.equals(sentence[i])) {
+          result++;
         }
       }
     }
-    return count;
-  }
-
-  private static <T> int contains(T[] sentence, T word) {
-    for (int i = 0; i < sentence.length; i++) {
-      if (word.equals(sentence[i])) {
-        return i;
-      }
-    }
-    return -1;
+    return result;
   }
 
   private static <T> Double count(T sequentWord, T precedingWord, Collection<T[]> set) {
-    Double result = 0d;
-    boolean foundPreceding = false;
+    double result = 0d;
     for (T[] sentence : set) {
-      for (T w : sentence) {
-        if (precedingWord.equals(w)) {
-          foundPreceding = true;
-          continue;
-        }
-        if (foundPreceding && sequentWord.equals(w)) {
-          foundPreceding = false;
+      for (int i = 1; i < sentence.length; i++) {
+        if (precedingWord.equals(sentence[i - 1]) && sequentWord.equals(sentence[i])) {
           result++;
-        } else
-          foundPreceding = false;
+        }
       }
     }
     return result;
@@ -114,21 +98,42 @@ public class NGramUtils {
 
   }
 
-  private static <T> Collection<T> flatSet(Collection<T[]> set) {
-    Collection<T> flatSet = new HashSet<>();
-    for (T[] sentence : set) {
-      flatSet.addAll(Arrays.asList(sentence));
-    }
-    return flatSet;
-  }
-
+  /**
+   * Returns the mass left after absolute discounting. Each distinct successor of
+   * {@code x1} contributes one discount, regardless of its frequency. Sentence-final
+   * occurrences of {@code x1} leave one unit each because they have no successor.
+   *
+   * @param x1 the conditioning token
+   * @param discount the amount removed from each observed bigram count, from zero to one
+   * @param set the sentences to examine independently
+   * @param <T> the token type
+   * @return the residual fraction for an observed token, or one for an empty vocabulary.
+   *         With a nonempty vocabulary and no occurrences of {@code x1}, the historical
+   *         zero denominator gives NaN at zero discount and positive infinity otherwise.
+   */
   public static <T> Double calculateMissingBigramProbabilityMass(T x1, Double discount, Collection<T[]> set) {
-    double missingMass = 0d;
-    double countWord = count(x1, set);
-    for (T word : flatSet(set)) {
-      missingMass += (count(word, x1, set) - discount) / countWord;
+    Collection<T> successors = new HashSet<>();
+    double occurrences = 0d;
+    double endings = 0d;
+    boolean hasTokens = false;
+    for (T[] sentence : set) {
+      hasTokens |= sentence.length > 0;
+      for (int i = 0; i < sentence.length; i++) {
+        if (x1.equals(sentence[i])) {
+          occurrences++;
+          if (i + 1 == sentence.length) {
+            endings++;
+          } else {
+            successors.add(sentence[i + 1]);
+          }
+        }
+      }
     }
-    return 1 - missingMass;
+    if (occurrences == 0d) {
+      // Keep the previous zero-denominator result for an absent context.
+      return hasTokens ? discount / occurrences : 1d;
+    }
+    return (endings + discount * successors.size()) / occurrences;
   }
 
 }

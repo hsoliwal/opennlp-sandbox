@@ -111,6 +111,130 @@ class ProbabilisticContextFreeGrammarTest {
   }
 
   @Test
+  void ckyAcceptsLexicalStart() {
+    var grammar = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, "NN");
+    var tree = grammar.cky(List.of("dog"));
+    assertNotNull(tree);
+    assertEquals(new Rule("NN", "dog"), tree.getRule());
+    assertEquals(0.3, tree.getProbability());
+    assertEquals(0, tree.getSplitPoint());
+    assertNull(tree.getLeftTree());
+    assertNull(tree.getRightTree());
+    assertNull(grammar.cky(List.of()));
+  }
+
+  @Test
+  void ckyAcceptsTwoTokens() {
+    var grammar = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, "NP");
+    var tree = grammar.cky(List.of("the", "dog"));
+    assertNotNull(tree);
+    assertEquals("(NP (DT the) (NN dog))", tree.toString());
+    assertEquals(0, tree.getSplitPoint());
+    assertEquals(1, tree.getRightTree().getSplitPoint());
+    assertEquals(0.3, tree.getProbability());
+  }
+
+  @Test
+  void ckyConsidersLastSplit() {
+    var local = new HashMap<>(rules);
+    local.put(new Rule("S", "NP", "Vi"), 0.8);
+    var grammar = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, local, "S");
+    var tree = grammar.cky(List.of("the", "dog", "works"));
+    assertNotNull(tree);
+    assertEquals(1, tree.getSplitPoint());
+    assertEquals("(S (NP (DT the) (NN dog)) (Vi works))", tree.toString());
+    assertEquals(0.24, tree.getProbability(), 1e-12);
+  }
+
+  @Test
+  void ckyRequiresConfiguredRoot() {
+    var grammar = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, "S");
+    assertNull(grammar.cky(List.of("saw", "the", "dog")));
+  }
+
+  @Test
+  void ckyRequiresBothChildLabels() {
+    var grammar = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, "VP");
+    // The final two words form a VP where the Vt production requires an NP.
+    assertNull(grammar.cky(List.of("saw", "works", "nicely")));
+  }
+
+  @Test
+  void ckyRejectsPartialCoverage() {
+    var grammar = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, "VP");
+    assertNull(grammar.cky(List.of("saw", "the", "dog", "man")));
+  }
+
+  @Test
+  void ckyChoosesBestCompatibleDerivation() {
+    var grammar = new ProbabilisticContextFreeGrammar(List.of("S", "A", "B"), List.of("x", "y", "z"),
+        Map.of(new Rule("S", "A", "B"), 1d, new Rule("A", "x"), 0.2,
+            new Rule("A", "A", "B"), 0.8, new Rule("B", "y"), 0.4,
+            new Rule("B", "z"), 0.4, new Rule("B", "B", "B"), 0.2), "S");
+    var tree = grammar.cky(List.of("x", "y", "z"));
+    assertNotNull(tree);
+    assertEquals(1, tree.getSplitPoint());
+    assertEquals("(S (A (A x) (B y)) (B z))", tree.toString());
+    assertEquals(0.0256, tree.getProbability(), 1e-12);
+  }
+
+  @Test
+  void ckyRanksPositiveProductsEvenWhenBothUnderflow() {
+    var grammar = new ProbabilisticContextFreeGrammar(List.of("S", "A", "B"), List.of("x"),
+        Map.of(new Rule("S", "A", "A"), 0.9, new Rule("S", "B", "B"), 0.1,
+            new Rule("A", "x"), 1e-250, new Rule("B", "x"), 1e-200), "S");
+    var tree = grammar.cky(List.of("x", "x"));
+    assertNotNull(tree);
+    assertEquals(new Rule("S", "B", "B"), tree.getRule());
+    assertEquals(0d, tree.getProbability());
+  }
+
+  @Test
+  void piRejectsIncompatibleChild() {
+    var pcfg = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, "S");
+    var tree = pcfg.pi(List.of("saw", "works", "nicely"), 0, 2, "VP");
+    assertNull(tree.getRule());
+    assertEquals(0d, tree.getProbability());
+  }
+
+  @Test
+  void piUsesRequestedRootDespiteBetterUnrelatedRule() {
+    var local = new HashMap<>(rules);
+    local.put(new Rule("S", "DT", "NN"), 0.25);
+    var pcfg = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, local, "S");
+    var tree = pcfg.pi(List.of("the", "dog"), 0, 1, "S");
+    assertEquals("(S (DT the) (NN dog))", tree.toString());
+    assertEquals(0.075, tree.getProbability(), 1e-12);
+  }
+
+  @Test
+  void piPreservesAbsolutePositionsAndLexicalQueries() {
+    var pcfg = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, "S");
+    var sentence = List.of("outside", "saw", "the", "man", "outside");
+    var tree = pcfg.pi(sentence, 1, 3, "VP");
+    assertEquals("(VP (Vt saw) (NP (DT the) (NN man)))", tree.toString());
+    assertEquals(1, tree.getSplitPoint());
+    assertEquals(1, tree.getLeftTree().getSplitPoint());
+    assertEquals(2, tree.getRightTree().getSplitPoint());
+    assertEquals(3, tree.getRightTree().getRightTree().getSplitPoint());
+    var leaf = pcfg.pi(sentence, 3, 3, "Vi");
+    assertEquals(new Rule("Vi", "man"), leaf.getRule());
+    assertEquals(3, leaf.getSplitPoint());
+    assertEquals(0d, leaf.getProbability());
+    assertNull(pcfg.pi(sentence, 3, 2, "VP").getRule());
+  }
+
+  @Test
+  void piKeepsBestUnderflowedTree() {
+    var pcfg = new ProbabilisticContextFreeGrammar(List.of("S", "A", "B"), List.of("x"),
+        Map.of(new Rule("S", "A", "A"), 0.9, new Rule("S", "B", "B"), 0.1,
+            new Rule("A", "x"), 1e-250, new Rule("B", "x"), 1e-200), "S");
+    var tree = pcfg.pi(List.of("x", "x"), 0, 1, "S");
+    assertEquals(0d, tree.getProbability());
+    assertEquals(new Rule("S", "B", "B"), tree.getRule());
+  }
+
+  @Test
   void testIntermediateProbability() {
     ArrayList<String> sentence = new ArrayList<>();
     sentence.add("the");
@@ -124,7 +248,9 @@ class ProbabilisticContextFreeGrammarTest {
 
     ProbabilisticContextFreeGrammar pcfg = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, startSymbol);
 
-    double pi = pcfg.pi(sentence, 0, 1, pcfg.getStartSymbol()).getProbability();
+    // The first two words form an NP. No S production spans them.
+    assertEquals(0d, pcfg.pi(sentence, 0, 1, pcfg.getStartSymbol()).getProbability());
+    double pi = pcfg.pi(sentence, 0, 1, "NP").getProbability();
     assertEquals(0.3d, pi);
 
     pi = pcfg.pi(sentence, 2, 4, "VP").getProbability();
@@ -188,6 +314,109 @@ class ProbabilisticContextFreeGrammarTest {
     list.addAll(getTerminals(parseTree.getLeftTree()));
     list.addAll(getTerminals(parseTree.getRightTree()));
     return list;
+  }
+
+  @Test
+  void inductionAcceptsOuterPadding() {
+    var grammar = assertTimeoutPreemptively(java.time.Duration.ofSeconds(2),
+        () -> ProbabilisticContextFreeGrammar.parseGrammar("  (S (A x) (B y)) "));
+    assertEquals("(S (A x) (B y))", grammar.cky(List.of("x", "y")).toString());
+  }
+
+  @Test
+  void inductionPreservesRawRuleMapWithOuterPadding() {
+    var expected = ProbabilisticContextFreeGrammar.parseRules("(S (A x) (B y))");
+    var actual = assertTimeoutPreemptively(java.time.Duration.ofSeconds(2),
+        () -> ProbabilisticContextFreeGrammar.parseRules("(S (A x) (B y)) "));
+    assertEquals(expected, actual);
+  }
+
+  @Test
+  void inductionKeepsWhitespaceBetweenSymbols() {
+    var grammar = assertTimeoutPreemptively(java.time.Duration.ofSeconds(2),
+        () -> ProbabilisticContextFreeGrammar.parseGrammar("(S\t(A x)\n(B y))"));
+    var expected = ProbabilisticContextFreeGrammar.parseRules("(S (A x) (B y))");
+    assertEquals(expected, grammar.getRules());
+    assertEquals(expected, ProbabilisticContextFreeGrammar.parseGrammar("(S (A x) (B y)\n)").getRules());
+    assertEquals(expected, ProbabilisticContextFreeGrammar.parseGrammar("(\nS (A x) (B y))").getRules());
+    assertEquals("(S (A x) (B y))", grammar.cky(List.of("x", "y")).toString());
+  }
+
+  @Test
+  void inductionAdmitsLexicalStart() {
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar("(S dog)");
+    assertTrue(grammar.getNonTerminalSymbols().contains("S"));
+    assertEquals("(S dog)", grammar.cky(List.of("dog")).toString());
+    assertNull(grammar.cky(List.of("cat")));
+  }
+
+  @Test
+  void inductionAdmitsExplicitLexicalStart() {
+    Map<Rule, Double> map = new HashMap<>();
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar(map, "ROOT", true, "(ROOT cat)");
+    assertSame(map, grammar.getRules());
+    assertEquals("ROOT", grammar.getStartSymbol());
+    assertTrue(grammar.getNonTerminalSymbols().contains("ROOT"));
+    assertEquals(new Rule("ROOT", "cat"), grammar.cky(List.of("cat")).getRule());
+  }
+
+  @Test
+  void inductionRejectsUnreducibleInput() {
+    assertTimeoutPreemptively(java.time.Duration.ofSeconds(2),
+        () -> assertThrows(IllegalArgumentException.class,
+            () -> ProbabilisticContextFreeGrammar.parseGrammar("(S (A x) ???)")));
+  }
+
+  @Test
+  void normalizationKeepsDistinctChildren() {
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar("(S (GEN~5 x) (B y) (C z))");
+    assertNotNull(grammar.cky(List.of("x", "y", "z")));
+    assertNull(grammar.cky(List.of("x", "x")));
+  }
+
+  @Test
+  void normalizationKeepsLexicalLabel() {
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar("(S (A x) (GEN~5 y) (C z))");
+    assertEquals(0d, grammar.pi(List.of("y", "z"), 0, 1, "GEN~5").getProbability());
+    assertNotNull(grammar.cky(List.of("x", "y", "z")));
+  }
+
+  @Test
+  void normalizationPreservesCallerWeight() {
+    Map<Rule, Double> rules = new HashMap<>();
+    Rule prior = new Rule("GEN~5", "B", "C");
+    rules.put(prior, 0.47);
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar(rules, "S", true, "(S (A x) (B y) (C z))");
+    assertSame(rules, grammar.getRules());
+    assertEquals(0.47, rules.get(prior));
+    assertNotNull(grammar.cky(List.of("x", "y", "z")));
+  }
+
+  @Test
+  void normalizationReservesCallerExpansion() {
+    Map<Rule, Double> rules = new HashMap<>();
+    rules.put(new Rule("P", "A", "GEN~5"), 0.7);
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar(rules, "S", true, "(S (A x) (B y) (C z))");
+    assertFalse(grammar.getNonTerminalSymbols().contains("GEN~5"));
+    assertNotNull(grammar.cky(List.of("x", "y", "z")));
+  }
+
+  @Test
+  void normalizationEmitsOnlyBinaryLinks() {
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar("(S (A x) (B y) (C z) (D w))");
+    assertTrue(grammar.getRules().keySet().stream().allMatch(r -> r.getExpansion().length <= 2));
+    assertEquals(1d, grammar.getRules().get(new Rule("S", "A", "GEN~6")));
+    assertEquals(1d, grammar.getRules().get(new Rule("GEN~6", "B", "GEN~7")));
+    assertEquals(0.99, grammar.getRules().get(new Rule("GEN~7", "C", "D")));
+    assertNotNull(grammar.cky(List.of("x", "y", "z", "w")));
+  }
+
+  @Test
+  void normalizationSkipsConsecutiveOccupiedNames() {
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar("(S (GEN~6 x) (GEN~7 y) (C z) (D w))");
+    assertEquals(8, grammar.getNonTerminalSymbols().size());
+    assertNotNull(grammar.cky(List.of("x", "y", "z", "w")));
+    assertNull(grammar.cky(List.of("x", "x")));
   }
 
   @Test

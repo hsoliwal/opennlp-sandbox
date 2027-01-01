@@ -270,6 +270,57 @@ class ProbabilisticContextFreeGrammarTest {
   }
 
   @Test
+  void inductionAcceptsOuterPadding() {
+    var grammar = assertTimeoutPreemptively(java.time.Duration.ofSeconds(2),
+        () -> ProbabilisticContextFreeGrammar.parseGrammar("  (S (A x) (B y)) "));
+    assertEquals("(S (A x) (B y))", grammar.cky(List.of("x", "y")).toString());
+  }
+
+  @Test
+  void inductionPreservesRawRuleMapWithOuterPadding() {
+    var expected = ProbabilisticContextFreeGrammar.parseRules("(S (A x) (B y))");
+    var actual = assertTimeoutPreemptively(java.time.Duration.ofSeconds(2),
+        () -> ProbabilisticContextFreeGrammar.parseRules("(S (A x) (B y)) "));
+    assertEquals(expected, actual);
+  }
+
+  @Test
+  void inductionKeepsWhitespaceBetweenSymbols() {
+    var grammar = assertTimeoutPreemptively(java.time.Duration.ofSeconds(2),
+        () -> ProbabilisticContextFreeGrammar.parseGrammar("(S\t(A x)\n(B y))"));
+    var expected = ProbabilisticContextFreeGrammar.parseRules("(S (A x) (B y))");
+    assertEquals(expected, grammar.getRules());
+    assertEquals(expected, ProbabilisticContextFreeGrammar.parseGrammar("(S (A x) (B y)\n)").getRules());
+    assertEquals(expected, ProbabilisticContextFreeGrammar.parseGrammar("(\nS (A x) (B y))").getRules());
+    assertEquals("(S (A x) (B y))", grammar.cky(List.of("x", "y")).toString());
+  }
+
+  @Test
+  void inductionAdmitsLexicalStart() {
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar("(S dog)");
+    assertTrue(grammar.getNonTerminalSymbols().contains("S"));
+    assertEquals("(S dog)", grammar.cky(List.of("dog")).toString());
+    assertNull(grammar.cky(List.of("cat")));
+  }
+
+  @Test
+  void inductionAdmitsExplicitLexicalStart() {
+    Map<Rule, Double> map = new HashMap<>();
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar(map, "ROOT", true, "(ROOT cat)");
+    assertSame(map, grammar.getRules());
+    assertEquals("ROOT", grammar.getStartSymbol());
+    assertTrue(grammar.getNonTerminalSymbols().contains("ROOT"));
+    assertEquals(new Rule("ROOT", "cat"), grammar.cky(List.of("cat")).getRule());
+  }
+
+  @Test
+  void inductionRejectsUnreducibleInput() {
+    assertTimeoutPreemptively(java.time.Duration.ofSeconds(2),
+        () -> assertThrows(IllegalArgumentException.class,
+            () -> ProbabilisticContextFreeGrammar.parseGrammar("(S (A x) ???)")));
+  }
+
+  @Test
   void testParseString() {
     String string = "(S (VP (Adv last) (Vb tidy)) (NP (Adj biogenic) (NN Gainesville)))";
     Map<Rule, Double> rules = ProbabilisticContextFreeGrammar.parseRules(string);

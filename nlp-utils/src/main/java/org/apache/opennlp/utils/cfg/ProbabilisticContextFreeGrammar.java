@@ -393,21 +393,25 @@ public class ProbabilisticContextFreeGrammar {
       }
     }
 
-    for (Map.Entry<Rule, Double> entry : rules.entrySet()) {
-      normalize(entry.getKey(), nonTerminals, terminals, rulesMap);
+    // A generated link must never become an alias for a source or caller-owned symbol.
+    Collection<String> reserved = new HashSet<>(nonTerminals);
+    reserved.addAll(terminals);
+    reserved.add(startSymbol);
+    for (Rule existing : rulesMap.keySet()) {
+      reserved.add(existing.getEntry());
+      reserved.addAll(Arrays.asList(existing.getExpansion()));
+    }
+    int next = nonTerminals.size();
+    for (Rule rule : rules.keySet()) {
+      next = normalize(rule, nonTerminals, terminals, rulesMap, reserved, next);
     }
 
     return new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rulesMap, startSymbol, true);
   }
 
-  /**
-   * Normalize (check and eventually adjust) rules to make them respect CNF
-   * @param rule
-   * @param nonTerminals
-   * @param terminals
-   * @param rulesMap
-   */
-  private static void normalize(Rule rule, Collection<String> nonTerminals, Collection<String> terminals, Map<Rule, Double> rulesMap) {
+  /** Emit lexical or binary rules and return the next candidate suffix for generated symbols. */
+  private static int normalize(Rule rule, Collection<String> nonTerminals, Collection<String> terminals,
+                               Map<Rule, Double> rulesMap, Collection<String> reserved, int next) {
     String[] expansion = rule.getExpansion();
     String firstExpansion = expansion[0];
     if (expansion.length == 1) {
@@ -422,19 +426,26 @@ public class ProbabilisticContextFreeGrammar {
       } else {
         addRule(rule, rulesMap);
       }
-    } else if (expansion.length > 2){
-      // nt1 -> nt2,nt3,...,ntn should be collapsed to a hierarchy of ntX -> ntY,ntZ rules
-      int seed = nonTerminals.size();
-      String generatedNT = "GEN~" + seed;
-      nonTerminals.add(generatedNT);
-      Rule newRule = new Rule(rule.getEntry(), firstExpansion, generatedNT);
-      rulesMap.put(newRule, 1d);
-      Rule chainedRule = new Rule(generatedNT, Arrays.copyOfRange(expansion, 1, expansion.length));
-      rulesMap.put(chainedRule, 1d);
-      normalize(chainedRule, nonTerminals, terminals, rulesMap);
+    } else if (expansion.length > 2) {
+      // Build a right-branching chain without publishing intermediate, non-binary suffixes.
+      String head = rule.getEntry();
+      for (int i = 0; i < expansion.length - 2; i++) {
+        String link;
+        do {
+          link = "GEN~" + next++;
+        } while (!reserved.add(link));
+        nonTerminals.add(link);
+        rulesMap.put(new Rule(head, expansion[i], link), 1d);
+        head = link;
+      }
+      // Preserve the original final pair's weight adjustment.
+      Rule pair = new Rule(head, expansion[expansion.length - 2], expansion[expansion.length - 1]);
+      rulesMap.put(pair, 1d);
+      addRule(pair, rulesMap);
     } else {
       addRule(rule, rulesMap);
     }
+    return next;
   }
 
   private static void addRule(Rule rule, Map<Rule, Double> rulesMap) {

@@ -85,8 +85,8 @@ public class TextRankSummarizer implements Summarizer {
       // Add links..
       List<Integer> currLnks = links.get(i);
       if (currLnks == null) continue;
-      for (int j = 0; j < currLnks.size(); j++) {
-        if (j < i) st.addLink(sentences.get(j));
+      for (int linkedId : currLnks) {
+        if (linkedId < i) st.addLink(sentences.get(linkedId));
       }
     }
 

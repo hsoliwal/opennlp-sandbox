@@ -190,6 +190,51 @@ class ProbabilisticContextFreeGrammarTest {
   }
 
   @Test
+  void piRejectsIncompatibleChild() {
+    var pcfg = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, "S");
+    var tree = pcfg.pi(List.of("saw", "works", "nicely"), 0, 2, "VP");
+    assertNull(tree.getRule());
+    assertEquals(0d, tree.getProbability());
+  }
+
+  @Test
+  void piUsesRequestedRootDespiteBetterUnrelatedRule() {
+    var local = new HashMap<>(rules);
+    local.put(new Rule("S", "DT", "NN"), 0.25);
+    var pcfg = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, local, "S");
+    var tree = pcfg.pi(List.of("the", "dog"), 0, 1, "S");
+    assertEquals("(S (DT the) (NN dog))", tree.toString());
+    assertEquals(0.075, tree.getProbability(), 1e-12);
+  }
+
+  @Test
+  void piPreservesAbsolutePositionsAndLexicalQueries() {
+    var pcfg = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, "S");
+    var sentence = List.of("outside", "saw", "the", "man", "outside");
+    var tree = pcfg.pi(sentence, 1, 3, "VP");
+    assertEquals("(VP (Vt saw) (NP (DT the) (NN man)))", tree.toString());
+    assertEquals(1, tree.getSplitPoint());
+    assertEquals(1, tree.getLeftTree().getSplitPoint());
+    assertEquals(2, tree.getRightTree().getSplitPoint());
+    assertEquals(3, tree.getRightTree().getRightTree().getSplitPoint());
+    var leaf = pcfg.pi(sentence, 3, 3, "Vi");
+    assertEquals(new Rule("Vi", "man"), leaf.getRule());
+    assertEquals(3, leaf.getSplitPoint());
+    assertEquals(0d, leaf.getProbability());
+    assertNull(pcfg.pi(sentence, 3, 2, "VP").getRule());
+  }
+
+  @Test
+  void piKeepsBestUnderflowedTree() {
+    var pcfg = new ProbabilisticContextFreeGrammar(List.of("S", "A", "B"), List.of("x"),
+        Map.of(new Rule("S", "A", "A"), 0.9, new Rule("S", "B", "B"), 0.1,
+            new Rule("A", "x"), 1e-250, new Rule("B", "x"), 1e-200), "S");
+    var tree = pcfg.pi(List.of("x", "x"), 0, 1, "S");
+    assertEquals(0d, tree.getProbability());
+    assertEquals(new Rule("S", "B", "B"), tree.getRule());
+  }
+
+  @Test
   void testIntermediateProbability() {
     ArrayList<String> sentence = new ArrayList<>();
     sentence.add("the");
@@ -203,7 +248,9 @@ class ProbabilisticContextFreeGrammarTest {
 
     ProbabilisticContextFreeGrammar pcfg = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, startSymbol);
 
-    double pi = pcfg.pi(sentence, 0, 1, pcfg.getStartSymbol()).getProbability();
+    // The first two words form an NP. No S production spans them.
+    assertEquals(0d, pcfg.pi(sentence, 0, 1, pcfg.getStartSymbol()).getProbability());
+    double pi = pcfg.pi(sentence, 0, 1, "NP").getProbability();
     assertEquals(0.3d, pi);
 
     pi = pcfg.pi(sentence, 2, 4, "VP").getProbability();

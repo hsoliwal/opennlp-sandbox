@@ -15,6 +15,7 @@
  * limitations under the License.
  */
 
+// Modified by the Synexia project: initialize base state without virtual constructor calls.
 package opennlp.summarization;
 
 import java.text.BreakIterator;
@@ -46,6 +47,7 @@ public class Sentence {
 
   /**
    * Instantiates a plain {@link Sentence} via a set of parameters.
+   * Base-state initialization never invokes subclass setters.
    *
    * @param id A numeric identifier with a positive value starting at {@code zero}.
    * @param stringVal The string representation of the sentence.
@@ -61,9 +63,9 @@ public class Sentence {
     if (paraPos < 0) throw new IllegalArgumentException("Parameter 'paraPos' cannot be negative");
 
     this.sentId = id;
-    setParagraph(paragraph);
-    setStringVal(stringVal);
-    setParaPos(paraPos);
+    this.paragraph = paragraph;
+    assignStringVal(stringVal);
+    this.paraPos = paraPos;
   };
 
   public int getSentId() {
@@ -110,6 +112,10 @@ public class Sentence {
   }
 
   public void setStringVal(String stringVal) {
+    assignStringVal(stringVal);
+  }
+
+  private void assignStringVal(String stringVal) {
     this.stringVal = stringVal;
     if (stringVal.contains("\"")) this.hasQuote = true;
     this.wordCound = calcWordCount(stringVal);

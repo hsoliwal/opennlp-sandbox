@@ -15,6 +15,7 @@
  * limitations under the License.
  */
 
+// Modified by the Synexia project: isolate graph builds and handle tokenless similarity.
 package opennlp.summarization.textrank;
 
 import java.util.ArrayList;
@@ -98,8 +99,14 @@ public class TextRank {
    */
   public double getWeightedSimilarity(String sent1, String sent2, Hashtable<String, Double> wrdWts) {
 
+    if (sent1 == null || sent1.isBlank() || sent2 == null || sent2.isBlank())
+      return 0d;
+
     String[] words1 = docProc.getWords(sent1);
     String[] words2 = docProc.getWords(sent2);
+    if (words1.length == 0 || words2.length == 0)
+      return 0d;
+
     double wordsInCommon = 0;
     Hashtable<String, Boolean> dups = new Hashtable<>();
     for (String s : words1) {
@@ -192,6 +199,7 @@ public class TextRank {
   // Used in the denominator of the Text rank formula.
   public List<Score> getNeighborsSigmaWtSim(List<String> sentences,
                                             Hashtable<String, List<Integer>> iidx, Hashtable<String, Double> wts) {
+    getLinks().clear();
     List<Score> allScores = new ArrayList<>();
 
     for (int i = 0; i < sentences.size(); i++) {

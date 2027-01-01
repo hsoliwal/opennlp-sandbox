@@ -134,28 +134,23 @@ public class ProbabilisticContextFreeGrammar {
     }
   }
 
+  /**
+   * Returns the best tree rooted at x over the inclusive span [i, j].
+   * Positions refer to the original sentence. A missing binary parse has
+   * probability zero and no rule. A lexical query retains its requested rule.
+   */
   public ParseTree pi(List<String> sentence, int i, int j, String x) {
-    ParseTree parseTree = new ParseTree(0, 0, null);
     if (i == j) {
       Rule rule = new Rule(x, sentence.get(i));
-      double q = q(rule);
-      parseTree = new ParseTree(q, i, rule);
-    } else {
-      double max = 0;
-      for (Rule rule : getNTRules()) {
-        for (int s = i; s < j; s++) {
-          double q = q(rule);
-          ParseTree left = pi(sentence, i, s, rule.getExpansion()[0]);
-          ParseTree right = pi(sentence, s + 1, j, rule.getExpansion()[1]);
-          double cp = q * left.getProbability() * right.getProbability();
-          if (cp > max) {
-            max = cp;
-            parseTree = new ParseTree(max, s, rule, left, right);
-          }
-        }
+      return new ParseTree(q(rule), i, rule);
+    }
+    if (i < j) {
+      ParseTree tree = bestParse(sentence.subList(i, j + 1), x, i);
+      if (tree != null) {
+        return tree;
       }
     }
-    return parseTree;
+    return new ParseTree(0, 0, null);
   }
 
   /**
@@ -164,6 +159,10 @@ public class ProbabilisticContextFreeGrammar {
    * A valid tree may report zero probability if the product underflows.
    */
   public ParseTree cky(List<String> sentence) {
+    return bestParse(sentence, startSymbol, 0);
+  }
+
+  private ParseTree bestParse(List<String> sentence, String rootSymbol, int offset) {
     int n = sentence.size();
     if (n == 0) {
       return null;
@@ -184,7 +183,7 @@ public class ProbabilisticContextFreeGrammar {
         Rule rule = new Rule(symbol, word);
         double probability = q(rule);
         if (probability > 0) {
-          leaves.put(symbol, new Candidate(Math.log(probability), new ParseTree(probability, i, rule)));
+          leaves.put(symbol, new Candidate(Math.log(probability), new ParseTree(probability, offset + i, rule)));
         }
       }
       if (leaves.isEmpty()) {
@@ -216,14 +215,14 @@ public class ProbabilisticContextFreeGrammar {
             Candidate best = cell.get(rule.getEntry());
             if (best == null || score > best.score()) {
               double product = probability * left.tree().getProbability() * right.tree().getProbability();
-              ParseTree tree = new ParseTree(product, split, rule, left.tree(), right.tree());
+              ParseTree tree = new ParseTree(product, offset + split, rule, left.tree(), right.tree());
               cell.put(rule.getEntry(), new Candidate(score, tree));
             }
           }
         }
       }
     }
-    Candidate root = chart.get(0).get(n - 1).get(startSymbol);
+    Candidate root = chart.get(0).get(n - 1).get(rootSymbol);
     return root == null ? null : root.tree();
   }
 

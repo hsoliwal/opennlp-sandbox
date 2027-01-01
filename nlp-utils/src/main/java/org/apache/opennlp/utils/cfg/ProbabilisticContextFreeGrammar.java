@@ -158,42 +158,76 @@ public class ProbabilisticContextFreeGrammar {
     return parseTree;
   }
 
+  /**
+   * Finds a most probable full parse rooted at the start symbol using lexical and binary
+   * productions. Returns null for an empty sentence or when no such parse exists.
+   * A valid tree may report zero probability if the product underflows.
+   */
   public ParseTree cky(List<String> sentence) {
-    ParseTree parseTree = null;
-
     int n = sentence.size();
-    for (int l = 1; l < n; l++) {
-      for (int i = 0; i < n - l; i++) {
-        int j = i + l;
-        double max = 0;
-        for (String x : getNonTerminalSymbols()) {
-          for (Rule r : getRulesForNonTerminal(x)) {
-            for (int s = i; s < j - 1; s++) {
-              double q = q(r);
-              ParseTree left = pi(sentence, i, s, r.getExpansion()[0]);
-              ParseTree right = pi(sentence, s + 1, j, r.getExpansion()[1]);
-              double cp = q * left.getProbability() * right.getProbability();
-              if (cp > max) {
-                max = cp;
-                parseTree = new ParseTree(max, s, r, left, right);
-              }
+    if (n == 0) {
+      return null;
+    }
+
+    // chart[start][end - start] keeps a separate winner for each nonterminal.
+    List<List<Map<String, Candidate>>> chart = new ArrayList<>(n);
+    for (int i = 0; i < n; i++) {
+      List<Map<String, Candidate>> row = new ArrayList<>(n - i);
+      chart.add(row);
+      Map<String, Candidate> leaves = new HashMap<>();
+      row.add(leaves);
+      String word = sentence.get(i);
+      if (!terminalSymbols.contains(word)) {
+        return null;
+      }
+      for (String symbol : nonTerminalSymbols) {
+        Rule rule = new Rule(symbol, word);
+        double probability = q(rule);
+        if (probability > 0) {
+          leaves.put(symbol, new Candidate(Math.log(probability), new ParseTree(probability, i, rule)));
+        }
+      }
+      if (leaves.isEmpty()) {
+        return null;
+      }
+    }
+
+    Collection<Rule> binary = getNTRules();
+    for (int width = 1; width < n; width++) {
+      for (int i = 0; i < n - width; i++) {
+        int j = i + width;
+        Map<String, Candidate> cell = new HashMap<>();
+        chart.get(i).add(cell);
+        for (Rule rule : binary) {
+          double probability = q(rule);
+          if (!(probability > 0)) {
+            continue;
+          }
+          double logWeight = Math.log(probability);
+          String[] children = rule.getExpansion();
+          for (int split = i; split < j; split++) {
+            Candidate left = chart.get(i).get(split - i).get(children[0]);
+            Candidate right = chart.get(split + 1).get(j - split - 1).get(children[1]);
+            if (left == null || right == null) {
+              continue;
+            }
+
+            double score = logWeight + left.score() + right.score();
+            Candidate best = cell.get(rule.getEntry());
+            if (best == null || score > best.score()) {
+              double product = probability * left.tree().getProbability() * right.tree().getProbability();
+              ParseTree tree = new ParseTree(product, split, rule, left.tree(), right.tree());
+              cell.put(rule.getEntry(), new Candidate(score, tree));
             }
           }
         }
       }
     }
-    return parseTree;
+    Candidate root = chart.get(0).get(n - 1).get(startSymbol);
+    return root == null ? null : root.tree();
   }
 
-  private Collection<Rule> getRulesForNonTerminal(String x) {
-    LinkedList<Rule> ntRules = new LinkedList<>();
-    for (Rule r : rules.keySet()) {
-      String[] expansion = r.getExpansion();
-      if (expansion.length == 2 && x.equals(r.getEntry()) && nonTerminalSymbols.contains(expansion[0]) && nonTerminalSymbols.contains(expansion[1])) {
-        ntRules.add(r);
-      }
-    }
-    return ntRules;
+  private record Candidate(double score, ParseTree tree) {
   }
 
   private Collection<Rule> getNTRules() {

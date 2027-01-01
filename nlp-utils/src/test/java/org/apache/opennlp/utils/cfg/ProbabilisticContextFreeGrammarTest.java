@@ -111,6 +111,85 @@ class ProbabilisticContextFreeGrammarTest {
   }
 
   @Test
+  void ckyAcceptsLexicalStart() {
+    var grammar = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, "NN");
+    var tree = grammar.cky(List.of("dog"));
+    assertNotNull(tree);
+    assertEquals(new Rule("NN", "dog"), tree.getRule());
+    assertEquals(0.3, tree.getProbability());
+    assertEquals(0, tree.getSplitPoint());
+    assertNull(tree.getLeftTree());
+    assertNull(tree.getRightTree());
+    assertNull(grammar.cky(List.of()));
+  }
+
+  @Test
+  void ckyAcceptsTwoTokens() {
+    var grammar = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, "NP");
+    var tree = grammar.cky(List.of("the", "dog"));
+    assertNotNull(tree);
+    assertEquals("(NP (DT the) (NN dog))", tree.toString());
+    assertEquals(0, tree.getSplitPoint());
+    assertEquals(1, tree.getRightTree().getSplitPoint());
+    assertEquals(0.3, tree.getProbability());
+  }
+
+  @Test
+  void ckyConsidersLastSplit() {
+    var local = new HashMap<>(rules);
+    local.put(new Rule("S", "NP", "Vi"), 0.8);
+    var grammar = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, local, "S");
+    var tree = grammar.cky(List.of("the", "dog", "works"));
+    assertNotNull(tree);
+    assertEquals(1, tree.getSplitPoint());
+    assertEquals("(S (NP (DT the) (NN dog)) (Vi works))", tree.toString());
+    assertEquals(0.24, tree.getProbability(), 1e-12);
+  }
+
+  @Test
+  void ckyRequiresConfiguredRoot() {
+    var grammar = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, "S");
+    assertNull(grammar.cky(List.of("saw", "the", "dog")));
+  }
+
+  @Test
+  void ckyRequiresBothChildLabels() {
+    var grammar = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, "VP");
+    // The final two words form a VP where the Vt production requires an NP.
+    assertNull(grammar.cky(List.of("saw", "works", "nicely")));
+  }
+
+  @Test
+  void ckyRejectsPartialCoverage() {
+    var grammar = new ProbabilisticContextFreeGrammar(nonTerminals, terminals, rules, "VP");
+    assertNull(grammar.cky(List.of("saw", "the", "dog", "man")));
+  }
+
+  @Test
+  void ckyChoosesBestCompatibleDerivation() {
+    var grammar = new ProbabilisticContextFreeGrammar(List.of("S", "A", "B"), List.of("x", "y", "z"),
+        Map.of(new Rule("S", "A", "B"), 1d, new Rule("A", "x"), 0.2,
+            new Rule("A", "A", "B"), 0.8, new Rule("B", "y"), 0.4,
+            new Rule("B", "z"), 0.4, new Rule("B", "B", "B"), 0.2), "S");
+    var tree = grammar.cky(List.of("x", "y", "z"));
+    assertNotNull(tree);
+    assertEquals(1, tree.getSplitPoint());
+    assertEquals("(S (A (A x) (B y)) (B z))", tree.toString());
+    assertEquals(0.0256, tree.getProbability(), 1e-12);
+  }
+
+  @Test
+  void ckyRanksPositiveProductsEvenWhenBothUnderflow() {
+    var grammar = new ProbabilisticContextFreeGrammar(List.of("S", "A", "B"), List.of("x"),
+        Map.of(new Rule("S", "A", "A"), 0.9, new Rule("S", "B", "B"), 0.1,
+            new Rule("A", "x"), 1e-250, new Rule("B", "x"), 1e-200), "S");
+    var tree = grammar.cky(List.of("x", "x"));
+    assertNotNull(tree);
+    assertEquals(new Rule("S", "B", "B"), tree.getRule());
+    assertEquals(0d, tree.getProbability());
+  }
+
+  @Test
   void testIntermediateProbability() {
     ArrayList<String> sentence = new ArrayList<>();
     sentence.add("the");

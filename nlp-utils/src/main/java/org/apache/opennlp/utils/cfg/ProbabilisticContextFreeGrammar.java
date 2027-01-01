@@ -322,6 +322,12 @@ public class ProbabilisticContextFreeGrammar {
     return parseGrammar(new HashMap<>(), "S", true, parseTreeStrings);
   }
 
+  /**
+   * Induces a grammar from bracketed trees. Outer whitespace is ignored.
+   * With trim enabled, runs of whitespace separate tokens like a single space.
+   *
+   * @throws IllegalArgumentException if a required reduction cannot make progress
+   */
   public static ProbabilisticContextFreeGrammar parseGrammar(Map<Rule, Double> rulesMap, String startSymbol, boolean trim, String... parseStrings) {
 
     Map<Rule, Double> rules = new HashMap<>();
@@ -337,14 +343,15 @@ public class ProbabilisticContextFreeGrammar {
     for (String parseTreeString : parseStrings) {
 
       if (trim) {
-        parseTreeString = parseTreeString.replace("\n", "").replace("\t", "").replaceAll("\\s+", " ");
+        parseTreeString = parseTreeString.replaceAll("\\s+", " ").replace("( ", "(").replace(" )", ")");
       }
 
-      String toConsume = String.valueOf(parseTreeString);
+      String toConsume = parseTreeString.trim();
 
       Matcher m = TERMINAL_PATTERN.matcher(parseTreeString);
       while (m.find()) {
         String nt = m.group(1);
+        nonTerminals.add(nt);
         String t = m.group(2);
         Rule key = new Rule(nt, t);
         if (!rules.containsKey(key)) {
@@ -355,6 +362,7 @@ public class ProbabilisticContextFreeGrammar {
       }
 
       while (toConsume.contains(" ") && !toConsume.trim().equals("( " + startSymbol + " )")) {
+        int previousLength = toConsume.length();
         Matcher m2 = NON_TERMINAL_PATTERN.matcher(toConsume);
         while (m2.find()) {
           String nt = m2.group(1);
@@ -379,6 +387,9 @@ public class ProbabilisticContextFreeGrammar {
             rules.put(key, 1d);
           }
           toConsume = toConsume.replace(m2.group(), nt);
+        }
+        if (toConsume.length() >= previousLength) {
+          throw new IllegalArgumentException("Unable to reduce bracketed parse tree");
         }
       }
     }

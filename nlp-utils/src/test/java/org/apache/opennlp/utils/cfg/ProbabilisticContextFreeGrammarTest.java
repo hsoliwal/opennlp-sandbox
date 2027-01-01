@@ -368,6 +368,58 @@ class ProbabilisticContextFreeGrammarTest {
   }
 
   @Test
+  void normalizationKeepsDistinctChildren() {
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar("(S (GEN~5 x) (B y) (C z))");
+    assertNotNull(grammar.cky(List.of("x", "y", "z")));
+    assertNull(grammar.cky(List.of("x", "x")));
+  }
+
+  @Test
+  void normalizationKeepsLexicalLabel() {
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar("(S (A x) (GEN~5 y) (C z))");
+    assertEquals(0d, grammar.pi(List.of("y", "z"), 0, 1, "GEN~5").getProbability());
+    assertNotNull(grammar.cky(List.of("x", "y", "z")));
+  }
+
+  @Test
+  void normalizationPreservesCallerWeight() {
+    Map<Rule, Double> rules = new HashMap<>();
+    Rule prior = new Rule("GEN~5", "B", "C");
+    rules.put(prior, 0.47);
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar(rules, "S", true, "(S (A x) (B y) (C z))");
+    assertSame(rules, grammar.getRules());
+    assertEquals(0.47, rules.get(prior));
+    assertNotNull(grammar.cky(List.of("x", "y", "z")));
+  }
+
+  @Test
+  void normalizationReservesCallerExpansion() {
+    Map<Rule, Double> rules = new HashMap<>();
+    rules.put(new Rule("P", "A", "GEN~5"), 0.7);
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar(rules, "S", true, "(S (A x) (B y) (C z))");
+    assertFalse(grammar.getNonTerminalSymbols().contains("GEN~5"));
+    assertNotNull(grammar.cky(List.of("x", "y", "z")));
+  }
+
+  @Test
+  void normalizationEmitsOnlyBinaryLinks() {
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar("(S (A x) (B y) (C z) (D w))");
+    assertTrue(grammar.getRules().keySet().stream().allMatch(r -> r.getExpansion().length <= 2));
+    assertEquals(1d, grammar.getRules().get(new Rule("S", "A", "GEN~6")));
+    assertEquals(1d, grammar.getRules().get(new Rule("GEN~6", "B", "GEN~7")));
+    assertEquals(0.99, grammar.getRules().get(new Rule("GEN~7", "C", "D")));
+    assertNotNull(grammar.cky(List.of("x", "y", "z", "w")));
+  }
+
+  @Test
+  void normalizationSkipsConsecutiveOccupiedNames() {
+    var grammar = ProbabilisticContextFreeGrammar.parseGrammar("(S (GEN~6 x) (GEN~7 y) (C z) (D w))");
+    assertEquals(8, grammar.getNonTerminalSymbols().size());
+    assertNotNull(grammar.cky(List.of("x", "y", "z", "w")));
+    assertNull(grammar.cky(List.of("x", "x")));
+  }
+
+  @Test
   void testParseString() {
     String string = "(S (VP (Adv last) (Vb tidy)) (NP (Adj biogenic) (NN Gainesville)))";
     Map<Rule, Double> rules = ProbabilisticContextFreeGrammar.parseRules(string);

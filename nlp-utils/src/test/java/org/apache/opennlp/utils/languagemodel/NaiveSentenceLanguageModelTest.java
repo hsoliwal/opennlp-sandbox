@@ -18,7 +18,9 @@
  */
 package org.apache.opennlp.utils.languagemodel;
 
+import java.math.BigInteger;
 import java.util.Collections;
+import java.util.List;
 
 import org.apache.opennlp.utils.TestUtils;
 import org.junit.jupiter.api.Test;
@@ -47,4 +49,36 @@ class NaiveSentenceLanguageModelTest {
     assertTrue(probability >= 0 && probability <= 1, "a probability measure should be between 0 and 1 [was " + probability + "]");
   }
 
+  @Test
+  void matchesEqualSentencesByTokenOrder() {
+    LanguageModel<String[]> model = new NaiveSentenceLanguageModel<>();
+    List<String[]> vocabulary = List.of(new String[] {"green", "tea"},
+        new String[] {"tea", "green"}, new String[] {"green"});
+    assertEquals(1d / 3d, model.calculateProbability(vocabulary, new String[] {"green", "tea"}));
+    assertEquals(0d, model.calculateProbability(vocabulary, new String[] {"tea"}));
+  }
+
+  @Test
+  void countsAliasedAndSeparateOccurrences() {
+    NaiveSentenceLanguageModel<String> model = new NaiveSentenceLanguageModel<>();
+    String[] sentence = {"again", "again"};
+    List<String[]> vocabulary = List.of(sentence, sentence, sentence.clone(), new String[] {"again"});
+    assertEquals(0.75d, model.calculateProbability(vocabulary, sentence));
+    assertEquals(0.75d, model.calculateProbability(vocabulary, sentence.clone()));
+  }
+
+  @Test
+  void countsEmptySentences() {
+    NaiveSentenceLanguageModel<String> model = new NaiveSentenceLanguageModel<>();
+    List<String[]> vocabulary = List.of(new String[0], new String[] {""});
+    assertEquals(0.5d, model.calculateProbability(vocabulary, new String[0]));
+  }
+
+  @Test
+  void matchesGenericTokensByValue() {
+    NaiveSentenceLanguageModel<BigInteger> model = new NaiveSentenceLanguageModel<>();
+    List<BigInteger[]> vocabulary = List.of(new BigInteger[] {new BigInteger("1234")},
+        new BigInteger[] {BigInteger.ONE});
+    assertEquals(0.5d, model.calculateProbability(vocabulary, new BigInteger[] {new BigInteger("1234")}));
+  }
 }

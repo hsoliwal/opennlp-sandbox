@@ -18,9 +18,6 @@
  */
 package org.apache.opennlp.utils.anomalydetection;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-
 import org.apache.opennlp.utils.TrainingExample;
 import org.apache.opennlp.utils.TrainingSet;
 
@@ -49,11 +46,11 @@ public class AnomalyDetectionUtils {
   }
 
   /**
-   * calculates (squared) standard deviation parameters for the given {@link TrainingSet}
+   * Calculates population variances, dividing by the training set size.
    *
    * @param mus    mean parameters
    * @param inputs the {@link TrainingSet} to fit
-   * @return the <code>double[]</code> containing the standard deviations
+   * @return the variance of each feature in input order
    */
   public static double[] fitSigmas(double[] mus, TrainingSet inputs) {
     assert inputs != null && inputs.size() > 0 : "empty dataset";
@@ -69,23 +66,27 @@ public class AnomalyDetectionUtils {
   }
 
   /**
-   * calculate the probability of a certain input
+   * Returns the joint probability density for independent Gaussian features.
+   * A density can exceed one.
    *
    * @param x      the input
    * @param mus    the means for the modeled features
-   * @param sigmas the standard deviations for the modeled features
-   * @return the probability of the given input
+   * @param sigmas the positive finite variances returned by {@link #fitSigmas(double[], TrainingSet)}
+   * @return the joint density of the given input
+   * @throws ArithmeticException if a variance is zero
+   * @throws NumberFormatException if a variance is negative or nonfinite
    */
   public static double getGaussianProbability(TrainingExample x, double[] mus, double[] sigmas) {
     return calculateGaussianProbability(x, mus, sigmas);
   }
 
   /**
-   * calculate the probability of a certain input in a certain training set
+   * Fits an independent Gaussian to each feature and returns their joint density.
    *
    * @param x   the input
    * @param set the training set
-   * @return the probability of the given input
+   * @return the joint density of the given input
+   * @throws ArithmeticException if a feature has zero variance
    */
   public static double getGaussianProbability(TrainingExample x, TrainingSet set) {
     double[] mus = fitMus(set);
@@ -96,13 +97,23 @@ public class AnomalyDetectionUtils {
   private static double calculateGaussianProbability(TrainingExample x, double[] mus,
                                                      double[] sigmas) {
     assert mus.length == sigmas.length : "parameters not aligned";
-    BigDecimal px = new BigDecimal("1");
+    // Accumulate log densities so intermediate products cannot overflow or underflow.
+    double logDensity = 0d;
     for (int i = 0; i < mus.length; i++) {
-      BigDecimal firstTerm = BigDecimal.ONE.divide(BigDecimal.valueOf(Math.sqrt(2d * Math.PI * sigmas[i])), RoundingMode.CEILING);
-      BigDecimal secondTerm = BigDecimal.valueOf(Math.exp(-1 * (Math.pow(x.getInputs()[i] - mus[i], 2) / (2 * Math.pow(sigmas[i], 2)))));
-      px = px.multiply(firstTerm.multiply(secondTerm));
+      double variance = sigmas[i];
+      if (variance == 0d) {
+        throw new ArithmeticException("Zero variance");
+      }
+      if (variance < 0d || !Double.isFinite(variance)) {
+        throw new NumberFormatException("Expected a positive finite variance");
+      }
+      double z = (x.getInputs()[i] - mus[i]) / Math.sqrt(variance);
+      if (Double.isNaN(z)) {
+        throw new NumberFormatException("Undefined standardized observation");
+      }
+      logDensity -= 0.5d * (Math.log(2d * Math.PI) + Math.log(variance) + z * z);
     }
-    return px.doubleValue();
+    return Math.exp(logDensity);
   }
 
 }

@@ -27,6 +27,7 @@ import java.util.logging.Logger;
 
 import org.apache.tika.Tika;
 import org.apache.tika.exception.TikaException;
+import org.apache.tika.io.TikaInputStream;
 import org.apache.tika.metadata.Metadata;
 import org.apache.tika.parser.AutoDetectParser;
 import org.apache.tika.parser.ParseContext;
@@ -61,7 +62,7 @@ public class PageFetcher {
       ParseContext context = new ParseContext();
 
       // parsing the file
-      parser.parse(connection.getInputStream(), handler, metadata, context);
+      parser.parse(TikaInputStream.get(connection.getURL()), handler, metadata, context);
 
       pageContent = handler.toString();
     } catch (IOException | URISyntaxException | SAXException | TikaException e) {
@@ -77,7 +78,7 @@ public class PageFetcher {
     try {
       connection = new URI(fetchURL).toURL().openConnection();
       connection.setReadTimeout(timeout);
-      pageContent = tika.parseToString(connection.getInputStream())
+      pageContent = tika.parseToString(connection.getURL())
           .replace('\n', ' ').replace('\t', ' ');
     } catch (IOException | URISyntaxException | TikaException e) {
       LOG.severe(e.getMessage() + "\n" + e);
@@ -120,15 +121,12 @@ public class PageFetcher {
   
   public static void main(String[] args){
 	  PageFetcher fetcher = new PageFetcher();
-	  String content = fetcher.fetchPageAutoDetectParser("http://www.elastica.net/");
-	  System.out.println(content);
-	  content = fetcher.fetchPageAutoDetectParser("http://www.cnn.com");
-	  System.out.println(content);
-	  content = new PageFetcher().fetchPage("https://github.com");
+	  String content = fetcher.fetchPageAutoDetectParser("http://www.cnn.com");
 	  System.out.println(content);
 	  content = new PageFetcher().fetchOrigHTML("http://www.cnn.com");
 	  System.out.println(content);
-	  
+	  content = new PageFetcher().fetchPage("https://github.com");
+	  System.out.println(content);
   }
 
 }

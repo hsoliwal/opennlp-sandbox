@@ -35,13 +35,28 @@ public abstract class AbstractCorefTest {
 
   private static final Logger logger = LoggerFactory.getLogger(AbstractCorefTest.class);
 
-  private static final String BASE_URL_MODELS_V15 = "https://nightlies.apache.org/opennlp/models-1.5/";
-  protected static final Path OPENNLP_DIR = Paths.get(System.getProperty("user.home") + "/.opennlp/");
+  // Keep the fork's endpoint and cache by default. Never switch mirrors on a failed download.
+  private static final ModelSource SOURCE = modelSource(
+      Paths.get(System.getProperty("user.home")), System.getProperty("opennlp.coref.modelSource", "nightlies"));
+  protected static final Path OPENNLP_DIR = SOURCE.directory();
   protected static final String MODEL_DIR = "/models/coref/en";
   protected static final String MODEL_TRAINING_DIR = "/models/training";
 
+  record ModelSource(String base, Path directory) {
+  }
+
+  static ModelSource modelSource(Path home, String source) {
+    final Path cache = home.resolve(".opennlp");
+    return switch (source) {
+      case "nightlies" -> new ModelSource("https://nightlies.apache.org/opennlp/models-1.5/", cache);
+      case "sourceforge" -> new ModelSource("https://downloads.sourceforge.net/project/opennlp/models-1.5/",
+          cache.resolve("sourceforge"));
+      default -> throw new IllegalArgumentException("Expected opennlp.coref.modelSource=nightlies or sourceforge");
+    };
+  }
+
   protected static void downloadVersion15Model(String modelName) throws IOException {
-    downloadModel(toModelURL(BASE_URL_MODELS_V15 + modelName));
+    downloadModel(toModelURL(SOURCE.base() + modelName));
   }
 
   private static URL toModelURL(String location) throws IOException {
@@ -53,9 +68,7 @@ public abstract class AbstractCorefTest {
   }
 
   private static void downloadModel(URL url) throws IOException {
-    if (!Files.isDirectory(OPENNLP_DIR)) {
-      OPENNLP_DIR.toFile().mkdir();
-    }
+    Files.createDirectories(OPENNLP_DIR);
     final String filename = url.toString().substring(url.toString().lastIndexOf("/") + 1);
     final Path localFile = Paths.get(OPENNLP_DIR.toString(), filename);
 
